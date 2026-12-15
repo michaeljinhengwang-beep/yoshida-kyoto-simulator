@@ -1,12 +1,16 @@
 # 京都大学模拟器 · 吉田的秋天 IV
 
+**[打开网页直接游玩](https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/)**　·　[下载离线单文件](https://github.com/michaeljinhengwang-beep/yoshida-kyoto-simulator/releases/download/v4.0.0/Yoshida-Kyoto-IV.html)
+
+用电脑上的新版 Edge 或 Chrome 打开网页，首次约需载入 97 MB 的游戏资源，完成后自动进入京都大学正门。网页和离线文件的进度分开保存。
+
 从京都大学正门走到钟楼，在图书馆盖章，或搭公交和地铁去清水坂、伏见稻荷。也可以切换到术师，在同一座校园里施放术式、展开领域。
 
 ![游戏内京都大学吉田校区钟楼和大楠树](docs/yoshida.jpg)
 
 这是桌面键鼠单机游戏。三片区域通过交通和地图相连。建筑、地形与商店依公开资料近似还原，部分场所可进入。站间路程和运行时间有所压缩，不能用于实地导航。
 
-## 构建并游玩
+## 本地构建
 
 在装有 Git、Node.js 和 npm 的电脑上运行以下命令。已在 Windows 上用 Node.js 24、Edge 和 WebGL 2 验证。
 
@@ -20,6 +24,8 @@ npm run build
 双击生成的 **`dist/京都大学模拟器.html`**，用支持 WebGL 2 的 Edge 或 Chrome 打开。约 137 MB 的单文件内含游戏资源，可离线运行。仓库根目录的 `index.html` 是构建模板。
 
 游戏渲染上限为 1920 × 1080。按 Esc 可调画面档位、帧率和术式音效。角色、旅印、余额和纪念品保存在当前浏览器本地。移动游戏文件或换浏览器可能读不到旧进度。
+
+在构建后运行 `node pages.cjs`，可以生成 `dist/pages/` 静态网站。把此目录放到 HTTPS 服务器或 localhost 下即可使用。本站由 `gh-pages` 分支发布，加载器会校验每一块资源，网络中断时可以在当前页面继续载入。
 
 ## 键鼠
 
