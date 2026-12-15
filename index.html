@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="release" content="吉田的秋天 IV · 公开版"><link rel="icon" href="data:,"><title>京都大学模拟器 · 吉田的秋天 IV · 公开版</title>
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="release" content="吉田的秋天 IV · 公开版"><link rel="icon" href="data:,"><title>京都大学模拟器 · 吉田的秋天 IV · 公开版</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#11282d;color:#fffef6;user-select:none;font:14px "Microsoft YaHei UI",system-ui}canvas{display:block}#world{width:100vw;height:100vh;touch-action:none;cursor:grab}#world:active{cursor:grabbing}
 #hud,#loading,#overlay{position:fixed;inset:0}#hud{pointer-events:none;background:linear-gradient(180deg,#15293236,transparent 18%,transparent 79%,#0b1c2c47)}[hidden]{display:none!important}
@@ -60,6 +60,82 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
 #drill.shoot .tip,#drill.shoot .range{opacity:.47}
 #drill.success .hint{color:#adf9bb}
 
+/* The touch court uses the same score and power meter as keyboard play. */
+#drill[data-touch]{
+ --pad-x:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --pad-top:calc(10px + env(safe-area-inset-top));
+ --pad-bottom:calc(14px + env(safe-area-inset-bottom));
+ --pad-size:clamp(48px,13vw,62px);
+ --ink:#10272de8;
+ z-index:5;pointer-events:auto;touch-action:none;
+ -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ -webkit-user-select:none;user-select:none;
+}
+#drill[data-touch] .tip,#drill[data-touch] section small,#drill[data-touch] .hoop[hidden]{display:none}
+#drill[data-touch] section,#drill[data-touch] aside{
+ top:var(--pad-top);padding:8px 10px;border-radius:9px;
+ background:var(--ink);box-shadow:0 2px 12px #08202040
+}
+#drill[data-touch] section{left:var(--pad-x);border-left-width:3px}
+#drill[data-touch] strong{font:600 14px/1.3 system-ui,sans-serif;letter-spacing:0;margin:0 0 5px;white-space:nowrap}
+#drill[data-touch] .scoreline{gap:5px}
+#drill[data-touch] .scoreline i{width:18px;height:18px;font:600 11px/16px system-ui}
+#drill[data-touch] aside{right:calc(var(--pad-x) + 65px);min-width:0}
+#drill[data-touch] aside small{font-size:10px;letter-spacing:.1px;line-height:1.3}
+#drill[data-touch] aside b{font-size:22px}
+#drill[data-touch] button{
+ display:grid;place-items:center;align-content:center;padding:0;pointer-events:auto;
+ min-height:44px;touch-action:none;border-radius:12px;box-shadow:0 3px 14px #00121742;
+ background:var(--ink);border:1px solid #faf1dc61;color:#fff6e0;
+ font:600 14px system-ui,sans-serif;text-align:center;transition:background .09s
+}
+#drill[data-touch] .leave{position:absolute;right:var(--pad-x);top:var(--pad-top);width:57px}
+#drill[data-touch] .steer,#drill[data-touch] .throw{position:absolute;bottom:var(--pad-bottom)}
+#drill[data-touch] .steer{left:var(--pad-x);display:flex;gap:8px}
+#drill[data-touch] .steer button{width:var(--pad-size);height:var(--pad-size)}
+#drill[data-touch] .steer button::before{
+ content:"";width:12px;height:12px;border-left:3px solid;border-bottom:3px solid;
+ transform:translateX(3px) rotate(45deg);border-radius:2px
+}
+#drill[data-touch] .steer [data-aim="1"]::before{transform:translateX(-3px) rotate(225deg)}
+#drill[data-touch] .steer .pressed,#drill[data-touch] .leave:active{background:#29756a}
+#drill[data-touch] .throw{
+ right:var(--pad-x);min-width:84px;width:calc(1.8 * var(--pad-size));height:calc(var(--pad-size) + 12px);
+ font-size:19px;line-height:1.15;background:#f6cc8d;color:#132c31;border-color:#ffe5b0;
+ border-radius:32px;gap:3px
+}
+#drill[data-touch] .throw small{font-size:11px;letter-spacing:1px;color:inherit}
+#drill[data-touch] .throw.pressed{background:#edb36a;box-shadow:0 0 0 4px #ffe3b97d}
+#drill[data-touch].green .throw{background:#96f1b5;box-shadow:0 0 0 4px #abfac295}
+#drill[data-touch].green .hint{background:#185847;color:#b5ffd2}
+#drill[data-touch].shoot :is(.steer,.throw){opacity:.52}
+#drill[data-touch] .release{
+ left:0;bottom:calc(var(--pad-bottom) + var(--pad-size) + 32px);
+ gap:10px;pointer-events:none
+}
+#drill[data-touch] .hint{padding:6px 10px;font:600 14px/1.3 system-ui,sans-serif;text-align:center}
+#drill[data-touch] .range{width:min(77vw,396px);height:14px;border-radius:4px}
+#drill[data-touch] .range em{height:22px;top:-4px}
+#drill[data-touch] .hoop{border-width:2px;border-color:#ffb56d;box-shadow:0 0 0 1px #17282894}
+#drill[data-touch] .hoop.okay{border-color:#87f5aa}
+@media (orientation:landscape) and (min-width:521px){
+ #drill[data-touch]{--pad-size:clamp(48px,13vh,62px)}
+ #drill[data-touch] .release{
+  bottom:calc(var(--pad-bottom) + 5px);left:50%;transform:translateX(-50%);
+  width:min(42vw,410px,calc(100% - 4 * var(--pad-size) - 2 * var(--pad-x) - 42px))
+ }
+ #drill[data-touch] .range{width:100%}
+ #drill[data-touch] .hint{font-size:13px}
+}
+@media (max-width:345px),(max-height:345px){
+ #drill[data-touch]{--pad-top:calc(6px + env(safe-area-inset-top));--pad-bottom:calc(8px + env(safe-area-inset-bottom))}
+ #drill[data-touch] section,#drill[data-touch] aside{padding:6px 8px}
+ #drill[data-touch] strong{font-size:12px}
+ #drill[data-touch] .scoreline i{width:16px;height:16px;font-size:10px;line-height:14px}
+ #drill[data-touch] aside b{font-size:19px}
+ #drill[data-touch] .throw{font-size:17px}
+}
+
 .gpu-card{position:absolute;pointer-events:none;z-index:9;right:2.6vw;top:calc(4.6vh + 51px);padding:13px 15px;color:#f8f5ed;background:rgba(11,28,30,.93);border-radius:6px;font:12px/1.5 'Consolas','Microsoft Yahei',monospace;letter-spacing:0;font-variant-numeric:tabular-nums;width:291px;box-sizing:border-box;border-top:2px solid #61d5b0}
 .gpu-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.gpu-card header strong{font:600 19px/1.4 'Consolas',monospace;color:#72eac9}.gpu-card header span{color:#ccd9d0}.gpu-card canvas{width:100%;height:29px;margin:4px 0;background:repeating-linear-gradient(#57716d6b 0 1px,#ffffff05 1px 14px);display:block}.gpu-card footer{color:#ffcc88}.gpu-card section{margin-top:8px;padding-top:6px;border-top:1px solid #4a5d59}.gpu-card section div{display:flex;justify-content:space-between;position:relative;align-items:center}.gpu-card section i{position:absolute;bottom:0;height:2px;background:#6bd8b274}.gpu-card b{font-weight:400}.gpu-card p{margin:.45em 0 0;font-size:11px;color:#e2d8c2}
 #overlay:has(#paper.graphics){justify-content:flex-start;align-items:center;background:linear-gradient(90deg,#1025335c,transparent 60%);backdrop-filter:none}
@@ -84,7 +160,161 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
 @media(max-height:780px){#paper .setting{padding:2px 0}#paper .setting button{padding:4px 2px}#paper.graphics{padding:15px 21px}#paper .display-head{margin:3px 0 6px}}
 @media(max-width:460px){#paper.graphics{padding:12px}#paper .setting label{width:80px;font-size:12px}#paper .setting button{font-size:11px}.gpu-card{max-width:93vw}}
 
-</style><style>#loading{background:linear-gradient(0deg,#061b1bf2 1%,#0a2228a8 65%,#0a1922a6),url("./campus.jpg") center 49% / max(142vw,253vh) auto no-repeat,#0f302f;padding:22px;place-content:end center;grid-template-columns:min(90vw,620px);padding-bottom:clamp(36px,12vh,160px);text-align:left}#loading h1{font-size:clamp(28px,5vw,55px);font-weight:500;letter-spacing:.12em;margin:12px 0 26px}#loading #bar{height:3px}#loading #status{margin:0;font-size:14px;letter-spacing:.06em;color:#fffaf1}#loading .row{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:15px}#loading #size{font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#ffe2ae;white-space:nowrap}#loading .hint{margin-top:20px;color:#bcd1ce;font-size:13px;letter-spacing:.05em}#loading #again{border:1px solid #edc888;padding:9px 14px;margin-top:12px;justify-self:start}</style>
+/* Safe areas apply at the HUD edges, while the world fills the screen. */
+.mobile{
+ --left:max(13px,env(safe-area-inset-left));--right:max(13px,env(safe-area-inset-right));
+ --top:max(10px,env(safe-area-inset-top));--base:max(17px,calc(env(safe-area-inset-bottom) + 7px));
+ --s:clamp(46px,6.6vw,61px);--gap:8px;--jump:calc(var(--s) + 9px);--compass:clamp(62px,17vh,84px);
+ --stick:clamp(106px,31vh,150px);--ink:#0b2129b8;--rim:#f2f6ee9c;--gold:#ffe0a0;
+ -webkit-text-size-adjust:100%;overscroll-behavior:none;background:#040e15
+}
+.mobile body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mobile button,.mobile #mini{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mobile #hud{touch-action:none}
+.mobile #world{width:100%;height:100%;position:fixed;inset:0}
+.mobile #world.wide-cut{height:71vw;top:50%;transform:translateY(-50%)}
+.mobile #phone{position:absolute;inset:0;pointer-events:none;touch-action:none}
+.mobile #hud{background:linear-gradient(#07182646,transparent 23%,transparent 73%,#07182650)}
+.mobile #hud.showing{background:transparent}
+.mobile #phone svg,.mobile #moves svg{width:23px;height:23px;flex:none;pointer-events:none}
+.mobile #phone button,.mobile #moves button,.mobile #stroll,.mobile #use{
+ pointer-events:auto;touch-action:none;position:absolute;background:var(--ink);color:#fffcf4;
+ border:1px solid var(--rim);box-shadow:0 2px 6px #0512192b,inset 0 0 0 2px #07192128;
+ text-shadow:0 1px 3px #06111c9c;display:flex;align-items:center;justify-content:center;gap:2px;
+ font:600 11px/1.18 'PingFang SC','Microsoft YaHei',sans-serif;white-space:nowrap;
+ border-radius:50%;flex-direction:column;padding:0;overflow:hidden;transition:background .1s,transform .12s
+}
+.mobile #phone button.pressed,.mobile #moves button.pressed,.mobile #use:active{transform:scale(.93);background:#256762ed;color:white}
+.mobile #phone span,.mobile #moves span{pointer-events:none}
+.mobile #mini{top:var(--top);left:var(--left);width:var(--compass);height:var(--compass);border:2px solid #ecf2ded1}
+.mobile #place{left:calc(var(--left) + var(--compass) + 9px);top:calc(var(--top) + 4px);max-width:31vw;padding:5px 10px 6px;background:#0b222abb;border:0;border-left:2px solid var(--gold);border-radius:0 5px 5px 0}
+.mobile #place small,.mobile #tips>*,.mobile #style,.mobile #moves kbd,.mobile #use kbd,.mobile #stamps,.mobile #journey footer{display:none}
+.mobile #place h2{font-size:15px;font-weight:600;letter-spacing:.03em;margin:0 0 2px}
+.mobile #objective{gap:4px;font-size:10px;line-height:1.3}
+.mobile #task{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mobile #arrow{font-size:13px;text-align:center}
+.mobile #clock{font-size:11px;top:calc(var(--top) + 8px);right:calc(var(--right) + 164px);gap:10px;padding:6px 10px;color:#ffedc4;background:#0b222ab3;border:0}
+.mobile #clock b{font-size:14px;color:white}
+.mobile #tools{position:absolute;display:flex;gap:6px;right:var(--right);top:var(--top)}
+.mobile #phone #tools button{position:relative;width:46px;height:46px;font-size:10px;gap:1px;background:#09222bbf;border-color:#e2f5f373;border-radius:14px}
+.mobile #tools svg{width:20px;height:20px}
+.mobile #phone.riding #role,.mobile #phone.domain #role,.mobile #phone:not(.riding) #advance,
+.mobile #phone.riding #stick,.mobile #phone.riding #leap,.mobile #phone:not(.flying) #descend,
+.mobile #phone.riding #descend,.mobile #phone #skip{display:none}
+.mobile #hud.showing>#phone{display:block}
+.mobile #hud.showing #phone>*{display:none}
+.mobile #hud.showing #phone #skip,.mobile #phone #advance{
+ position:absolute;display:flex;flex-direction:row;gap:7px;top:var(--top);right:var(--right);
+ padding:0 16px;min-width:94px;height:44px;border-radius:24px;font-size:14px;letter-spacing:.1em
+}
+.mobile #phone #advance{top:auto;bottom:var(--base);background:#174946;z-index:2}
+.mobile #journey{bottom:calc(var(--base) + 56px);padding:12px 17px;max-width:86vw}
+.mobile #journey h2{font-size:17px}
+.mobile #journey div{margin:8px 0 0}
+.mobile #journey span{font-size:12px}
+.mobile #stick{pointer-events:auto;touch-action:none;position:absolute;left:calc(var(--left) + 12px);
+ bottom:calc(var(--base) + 6px);width:var(--stick);height:var(--stick);border-radius:50%}
+.mobile #disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#03131c57 35%,#03233061 58%,#0f18215c);border:1px solid #fbf7df91;box-shadow:0 2px 7px #0002,inset 0 1px 7px #0002;pointer-events:none}
+.mobile #disc b{position:absolute;inset:30%;border-radius:50%;border:1.5px solid #fff9dfdb;background:linear-gradient(#f6f3eaa3,#d2e7dec7);box-shadow:0 2px 10px #001c2f70}
+.mobile #stick:not(.moving) b{transition:transform .115s ease-out}
+.mobile #disc i{position:absolute;inset:5%;transform:rotate(var(--a,0deg))}
+.mobile #disc i:nth-child(2){--a:90deg}.mobile #disc i:nth-child(3){--a:180deg}.mobile #disc i:nth-child(4){--a:270deg}
+.mobile #disc i:before{content:"";position:absolute;top:5%;left:46%;width:8%;height:8%;border-top:2px solid #fff9e4bc;border-left:2px solid #fff9e4bc;transform:rotate(45deg)}
+.mobile #stick.run #disc{border-color:#ffcb76;box-shadow:0 0 15px #ffe19b55}
+.mobile #stick.run b{background:#ffdc93db}
+.mobile #stick span{position:absolute;top:-20px;width:100%;text-align:center;font-size:11px;color:#fffbea;letter-spacing:.1em;text-shadow:0 1px 4px #122;animation:fadeHint .65s 7s forwards}
+.mobile #stick.moving span{display:none}
+@keyframes fadeHint{to{opacity:0}}
+.mobile #phone #leap,.mobile #phone #descend{right:var(--right);bottom:var(--base);width:var(--jump);height:var(--jump);background:linear-gradient(#174044d9,#0c252fca);font-size:12px;border-color:#fff3d1cb}
+.mobile #phone #descend{bottom:calc(var(--base) + var(--jump) + var(--gap));height:var(--s);width:var(--s);right:calc(var(--right) + 4.5px)}
+.mobile #phone #leap.pressed,.mobile #phone #descend.pressed{background:#28786e}
+.mobile #phone #leap svg{width:25px;height:25px}
+.mobile #hud #deck,.mobile #hud.inside #deck{display:block;opacity:1;right:calc(var(--right) + var(--jump) + var(--gap));
+ bottom:var(--base);width:calc(var(--s)*3 + var(--gap)*2);height:calc(2*var(--s) + var(--gap));pointer-events:none}
+.mobile #moves{position:relative;width:100%;height:100%;max-width:none;display:block}
+.mobile #hud #moves button{--c:#b7e8e0;width:var(--s);height:var(--s);bottom:0;font-size:11px;border-color:var(--c);background:radial-gradient(ellipse at top,#314a56d9,#071428ed)}
+.mobile #hud #moves svg{color:var(--c);filter:drop-shadow(0 0 3px currentColor);height:21px}
+.mobile #hud #moves [data-move=J]{left:0;--c:#8fe4ff}
+.mobile #hud #moves [data-move=K]{left:calc(var(--s) + var(--gap));--c:#ff9c86}
+.mobile #hud #moves [data-move=L]{right:0;--c:#d3b2ff}
+.mobile #hud #moves [data-move=G]{top:3px;bottom:auto;right:0;width:calc(2*var(--s) + var(--gap));height:calc(var(--s) - 4px);border-radius:60px;flex-direction:row;gap:4px;--c:var(--gold);background:linear-gradient(120deg,#463422f0,#1b1e2dde)}
+.mobile #hud #moves [data-move=G] svg{width:18px;filter:none}
+.mobile #hud #moves [data-move=F]{top:0;bottom:auto;left:0;--c:#c4f9ed}
+.mobile #hud #moves button.pressed{background:#295759}
+.mobile #hud #moves s:not(:empty){color:#fff3ca;background:#071824d9;font-size:16px;font-variant-numeric:tabular-nums}
+.mobile #tips{display:block;position:absolute;bottom:auto;top:calc(var(--top) + var(--compass) + 10px);left:var(--left);right:auto}
+.mobile #tips #stroll,.mobile #use{display:flex;height:43px;padding:0 15px;border-radius:22px;background:#104e4bf2;font-size:13px;border-color:#ecdeae}
+.mobile #use{left:50%;bottom:calc(var(--base) + 12px);transform:translateX(-50%);max-width:33vw;text-overflow:ellipsis;display:block;text-align:center}
+.mobile #use:active{transform:translateX(-50%) scale(.96)}
+@media (orientation:landscape) and (min-width:560px){
+ .mobile #use,.mobile #hud:has(#arts:not([hidden])) #use{
+  left:var(--left);top:calc(var(--top) + var(--compass) + 9px);bottom:auto;transform:none;max-width:36vw
+ }
+ .mobile #use:active{transform:scale(.96)}
+ .mobile #hud:has(#stroll:not([hidden])) #use{left:calc(var(--left) + 105px)}
+}
+.mobile #note{top:calc(var(--top) + 55px);font-size:12px;max-width:58vw;white-space:normal;line-height:1.5;padding:7px 14px;text-align:center}
+.mobile #overlay{padding:var(--top) var(--right) var(--base) var(--left);touch-action:pan-y}
+.mobile #paper{width:min(510px,100%);max-height:calc(100dvh - var(--top) - var(--base));overflow:auto;overscroll-behavior:contain;padding:10px 18px 18px;touch-action:pan-y}
+.mobile #paper.large{width:min(884px,100%)}
+.mobile #paper header{position:sticky;top:-10px;z-index:1;background:#faf7eef7;padding:3px 0}
+.mobile #paper #cross{height:42px;padding-right:0;text-align:right}
+.mobile #paper h1{margin:2px 0 8px;font-size:21px}
+.mobile #paper p{font-size:13px;line-height:1.55;margin:8px 0}
+.mobile #paper .choice,.mobile #paper .row button{min-height:43px}
+.mobile #paper .row{margin-top:9px;gap:6px}
+.mobile #paper .row button{font-size:13px;padding:8px 10px;background:#e5eae2}
+.mobile #paper .row .go{background:#165c51}
+.mobile #paper .party{gap:9px}
+.mobile #paper .party button{padding:9px;line-height:1.45;gap:4px;min-width:0;border-top-width:3px}
+.mobile #paper .party img{width:calc(100% + 18px);margin:-9px -9px 3px}
+.mobile #paper .party b{font-size:18px}
+.mobile #paper .party span,.mobile #paper .party i{font-size:11px}
+.mobile #atlas{gap:11px;margin-top:10px}
+.mobile #map{height:auto;min-height:0;aspect-ratio:1.55}
+.mobile #atlas section{max-height:56vh;overscroll-behavior:auto}
+.mobile #refreshGame{padding:14px 20px;margin:auto;background:#175653}
+@media(orientation:landscape) and (min-width:560px){
+ .mobile #paper .party{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:9px}
+ .mobile #paper[data-panel=cast] h1{display:none}
+ .mobile #paper[data-panel=cast] .party{margin-top:0}
+ .mobile #paper[data-panel=cast] .party img{max-height:28dvh;object-position:50% 32%}
+ .mobile #paper[data-panel=cast] .party span{display:none}
+ .mobile #atlas{grid-template-columns:minmax(0,1fr) minmax(200px,35%)}
+ .mobile #atlas section{max-height:62dvh}
+}
+@media(orientation:portrait),(max-width:559px){
+ .mobile{--s:clamp(44px,12.7vw,60px);--gap:clamp(5px,1.5vw,8px);--compass:clamp(52px,15vw,78px);--stick:clamp(82px,27vw,121px)}
+ .mobile #stick{left:var(--left);bottom:var(--base)}
+ .mobile #place{max-width:calc(100vw - var(--left) - var(--right) - var(--compass) - 164px);top:var(--top);padding:5px 6px}
+ .mobile #place h2{font-size:12px;letter-spacing:0}
+ .mobile #phone #tools button{width:44px;height:44px}
+ .mobile #clock{left:calc(var(--left) + var(--compass) + 10px);right:auto;top:calc(var(--top) + 45px);font-size:10px;padding:4px 7px;gap:8px}
+ .mobile #clock b{font-size:11px}
+ .mobile #note{top:calc(var(--top) + 86px);max-width:75vw}
+ .mobile #use,.mobile #hud:has(#arts:not([hidden])) #use{bottom:calc(var(--base) + var(--stick) + 38px);max-width:84vw}
+ .mobile #paper .party{grid-template-columns:1fr}
+ .mobile #paper .party button{display:grid;grid-template-columns:34% auto;column-gap:12px;align-items:center;font-size:12px}
+ .mobile #paper .party img{grid-row:1/5;align-self:stretch;width:calc(100% + 9px);height:calc(100% + 18px);margin:-9px 0 -9px -9px;object-position:center}
+ .mobile #paper .party b{font-size:17px}
+ .mobile #paper .choice{gap:7px;padding:9px 6px}
+ .mobile #paper .choice b{font-size:13px}
+ .mobile #paper .choice em{max-width:34%;white-space:normal}
+ .mobile #atlas{grid-template-columns:1fr}
+ .mobile #atlas section{max-height:39dvh}
+}
+@media(max-width:359px){
+ .mobile{--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right));--gap:4px}
+ .mobile #objective,.mobile #clock{display:none}
+ .mobile #place h2{white-space:normal}
+ .mobile #tools{gap:3px}
+}
+@media(max-height:359px) and (orientation:landscape){
+ .mobile{--base:max(8px,env(safe-area-inset-bottom));--stick:96px}
+ .mobile #clock,.mobile #stick span{display:none}
+}
+
+</style><style>#loading{background:linear-gradient(0deg,#061b1bf2 1%,#0a2228a8 65%,#0a1922a6),url("./campus.jpg") center 49% / max(142vw,253vh) auto no-repeat,#0f302f;padding:22px;place-content:end center;grid-template-columns:min(90vw,620px);padding-bottom:clamp(36px,12vh,160px);text-align:left}#loading h1{font-size:clamp(28px,5vw,55px);font-weight:500;letter-spacing:.12em;margin:12px 0 26px}#loading #bar{height:3px}#loading #status{margin:0;font-size:14px;letter-spacing:.06em;color:#fffaf1}#loading .row{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:15px}#loading #size{font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#ffe2ae;white-space:nowrap}#loading .hint{margin-top:20px;color:#bcd1ce;font-size:13px;letter-spacing:.05em}#loading #again{border:1px solid #edc888;padding:9px 14px;margin-top:12px;justify-self:start}#loading[data-touch]{height:100%;height:100dvh;overflow:auto;align-content:safe end;grid-template-columns:minmax(0,620px);padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(8vh,calc(16px + env(safe-area-inset-bottom))) max(20px,env(safe-area-inset-left));background-size:cover}#loading[data-touch] h1{font-size:clamp(23px,6vw,36px);letter-spacing:.07em;margin:8px 0 18px}#loading[data-touch] .row{flex-wrap:wrap;margin-top:12px;line-height:1.5}#loading[data-touch] #status{overflow-wrap:anywhere;min-width:0}#loading[data-touch] .hint{margin-top:13px;line-height:1.65;letter-spacing:.02em;color:#def3ef}#loading[data-touch] #again{min-height:44px;touch-action:manipulation}@media(orientation:landscape){#loading[data-touch]{background-size:cover,max(158vw,281vh) auto}}@media(orientation:portrait){#loading[data-touch]{background-position:center 30%;padding-bottom:max(12vh,calc(env(safe-area-inset-bottom) + 20px))}}@media(max-height:420px){#loading[data-touch] h1{font-size:25px;margin:5px 0 12px}#loading[data-touch] .hint{margin-top:8px}}</style>
 <body><div id="loading"><small>KYOTO　 /　 YOSHIDA</small><h1>京都大学模拟器</h1><div id="bar"><i></i></div><div class="row"><div id="status" role="status">正在连接</div><span id="size"></span></div><button id="again" hidden>继续载入</button><div class="hint">WASD 移动　·　拖动鼠标转向　·　C 选择角色　·　M 地图</div></div>
 <canvas id="world"></canvas><div id="hud"><div id="foot">
 <section id="place"><small id="region"></small><h2 id="where"></h2><div id="objective"><span id="arrow">↑</span><span id="task"></span></div></section>
@@ -95,7 +325,10 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
 <div id="journey" hidden><h2></h2><span></span><div><i></i></div><footer>V　切换车内外　　 Enter　抵达本站　　 Esc　暂停</footer></div>
 <div id="note" hidden></div></div><div id="overlay" hidden><section id="paper"></section></div>
 <script>function fail(msg){document.querySelector('#loading').hidden=false;document.querySelector('#status').textContent=String(msg).slice(0,180)}window.onerror=(msg)=>fail(msg);window.onunhandledrejection=e=>fail(e.reason)</script>
-<script>(async function launch(files){
+<script type="application/json" id="kyoto-packs">{"desktop":{"size":97103101,"rawSize":136700909,"files":[{"name":"kyoto-8579525dbf3e926a92.bin","digest":"8579525dbf3e926a92d1318a2d65b1882702e71c2682420f9b646181167f240b","size":3633566},{"name":"kyoto-811b58acadc5ae7862.bin","digest":"811b58acadc5ae7862cba14c4adc3837ad4b57d693ff279ee49b55376d3b0deb","size":3946011},{"name":"kyoto-c897410cb7eef99871.bin","digest":"c897410cb7eef99871b3b53e93b14e5d08a41ee7ba261932b314c1a8bfe1651d","size":3946580},{"name":"kyoto-aa4d62170ef6b959e1.bin","digest":"aa4d62170ef6b959e100da42210999666fe8d33240e546bb1f3f99e6e82eba2d","size":3945271},{"name":"kyoto-c3dd1b32a353167d1f.bin","digest":"c3dd1b32a353167d1f9fa687dff77eae63b9f73bca37fcaae975682767ef61cf","size":3945746},{"name":"kyoto-5d37fcbff213c9fe23.bin","digest":"5d37fcbff213c9fe23788263420dfd0751542d360f03de757fc3aa7722590f29","size":3700321},{"name":"kyoto-521068584e7946728d.bin","digest":"521068584e7946728def7887e387e0c251650b38d8bba1b115e1a0b0c5331b91","size":1889518},{"name":"kyoto-7b2c53285498f6c2d8.bin","digest":"7b2c53285498f6c2d877bcee35c9d594b21038b74d3c4886fb98e08286201bfb","size":3945868},{"name":"kyoto-178bad19b80fd38e62.bin","digest":"178bad19b80fd38e62353ff440a748c3b29f5cc0c76887cde415bace29f9d2ae","size":3946705},{"name":"kyoto-41f74c7a7a3f14f388.bin","digest":"41f74c7a7a3f14f388f70eeeb79f1fb757ac66a99e98547b017179b240e0197e","size":3946017},{"name":"kyoto-849659f12411e46648.bin","digest":"849659f12411e466484ac7c002bea876595be9d64779333d71843cd9d1cd695e","size":3939410},{"name":"kyoto-ad89b92a844e3d7502.bin","digest":"ad89b92a844e3d75028e977158601a2c0b2184a531d06f28e792d859e4b68db3","size":3946095},{"name":"kyoto-3fbcaa2fe3dd5eb3f5.bin","digest":"3fbcaa2fe3dd5eb3f53199d035b8d7ae66ae9c6a05f89531f52f9762397c2066","size":3945668},{"name":"kyoto-236e117756cb1f1c80.bin","digest":"236e117756cb1f1c80874eb986403a5d6275a0c6d0971a032fb91f925b6cf4a6","size":3946785},{"name":"kyoto-e180df512ccefb63aa.bin","digest":"e180df512ccefb63aaf08113d47efe991e90f1876989102d8ffe08fca6ab5651","size":3946573},{"name":"kyoto-de0ab9b59db5814d20.bin","digest":"de0ab9b59db5814d20ef6eff2a8db6a5e20fabfacf925d89849fc2baf872123c","size":3593380},{"name":"kyoto-93a388400947216562.bin","digest":"93a38840094721656265e470e194913ad37d4eaeec88e5bbad5efaffe7506089","size":3933153},{"name":"kyoto-3ff75d1ec3655d253d.bin","digest":"3ff75d1ec3655d253dffcaf98dda67d7284a6c72d936d0ee29ee9527828bcb05","size":3934989},{"name":"kyoto-733b8aac276b46975a.bin","digest":"733b8aac276b46975aae93446f8fe78afc1b5f13f6340174be1b4f556a0cf982","size":3915789},{"name":"kyoto-1c09fdad1c86d41496.bin","digest":"1c09fdad1c86d41496fdad636ebda9b55c8ce4a158bb6531e483a12f5adbcd9c","size":3896991},{"name":"kyoto-7e719030b537e5a44e.bin","digest":"7e719030b537e5a44e4642952ecd5e8e2476cb98d773fcf0f9ebf1f95365d8eb","size":3899372},{"name":"kyoto-53304490dd64a40f60.bin","digest":"53304490dd64a40f60758ef4b6a976e5b95a246f15aedbea6559c2ca64a64db1","size":3671295},{"name":"kyoto-b9b4c40518a12b6116.bin","digest":"b9b4c40518a12b6116f47fc71e48322281c86e2a917afddec93d855947713951","size":3517814},{"name":"kyoto-573718d0f5f56c99a0.bin","digest":"573718d0f5f56c99a02cafaa957a7dbe3f189041cc362b0e870471c31f6e4f03","size":3376979},{"name":"kyoto-c347690c794e0254e3.bin","digest":"c347690c794e0254e396ec1056ab9fd99b58f96700686527b8de751509b59119","size":3534331},{"name":"kyoto-fd5fb70f1838ddd16b.bin","digest":"fd5fb70f1838ddd16b0668ecbddd896ae3cac761414e191d8e61e7a946e0f524","size":3067339},{"name":"kyoto-bfeba4ad3697e78d8c.bin","digest":"bfeba4ad3697e78d8ca05daa4b106d01d51b2ba4ef9d875e5b4cc3dc3f47d9e4","size":191535}]},"mobile":{"size":57812009,"rawSize":84500569,"files":[{"name":"kyoto-8782929e59973a9be1.bin","digest":"8782929e59973a9be19fade1fae943ca5a39c6478c76868d4111a5a68e5e2351","size":3631798},{"name":"kyoto-318b3c0eb8f6c53a94.bin","digest":"318b3c0eb8f6c53a945b8078cad5ec181b9cb21d1492a28e425955344c82a336","size":3945840},{"name":"kyoto-13e30d33d5b7e3e37c.bin","digest":"13e30d33d5b7e3e37cb287d45ca1cc18cd188f43a4c8edb2057b4dc809346897","size":2931190},{"name":"kyoto-bfbec352fbbaa6d24f.bin","digest":"bfbec352fbbaa6d24fedee0ec8add09e926fcef0464d22280efa95fe5b435834","size":2656096},{"name":"kyoto-445b3d8f596aee1dd3.bin","digest":"445b3d8f596aee1dd3e4a3a70d08c46b3bb244407ca224a00532f8fc436e0e60","size":3942020},{"name":"kyoto-c3b4529ace042d2ad0.bin","digest":"c3b4529ace042d2ad0ede549c118d2cf1ed9a25300622cd23eb635069e6df6c5","size":3591265},{"name":"kyoto-789fa9da6d21b1c9eb.bin","digest":"789fa9da6d21b1c9eb139c1d1ee6061dac9c64c8ea1e76e571f040473535cff7","size":3934535},{"name":"kyoto-a770646ca4ff2cc9e1.bin","digest":"a770646ca4ff2cc9e142236e70c3c7aeff733b8c2df060e6cba1ec85d7d11ab4","size":3936154},{"name":"kyoto-1d04c8ca4aec1d5bd7.bin","digest":"1d04c8ca4aec1d5bd72cc074690b6f011e11d5f31752df9350a7e95c890e1fe5","size":3915521},{"name":"kyoto-153eed8657206aa932.bin","digest":"153eed8657206aa932d506a276a53f20f9242fa6b062496cdf769952047d3578","size":3896983},{"name":"kyoto-8ee1a23d5ebab3d7ab.bin","digest":"8ee1a23d5ebab3d7ab2db3c87e1009fe4ff7b7724f1b43f4a17caefa60cffb05","size":3900054},{"name":"kyoto-4eee3a22774b6fcfe6.bin","digest":"4eee3a22774b6fcfe67f50789a8aca55a5a4fac77c2a18647f143a2201ceabe1","size":3729040},{"name":"kyoto-2332dfc50daa43857c.bin","digest":"2332dfc50daa43857c1ec0123ebaa3f2b49ec0d0d296a811c05919b9ca45c27f","size":3460961},{"name":"kyoto-2df0f9366927187252.bin","digest":"2df0f9366927187252899eb4daebc499f740d9a40d247ca3687a908cd9a079d0","size":3396579},{"name":"kyoto-43ed9581eb3eb5d49d.bin","digest":"43ed9581eb3eb5d49d72a3ad1f87376a984f409284107244abb6c37e07c48a5d","size":3588467},{"name":"kyoto-00a41602ce64370e53.bin","digest":"00a41602ce64370e53e454b9f1b145106f79a001918d6cc50d1aca3a5021f1d9","size":3061242},{"name":"kyoto-c0ca6a2523a1adef4c.bin","digest":"c0ca6a2523a1adef4cf1f87ee7418318f1f031e418d8046ad78b3e8877eeff98","size":294264}]}}</script><script>(()=>{var KyotoDevice=(()=>{var n=Object.defineProperty;var r=Object.getOwnPropertyDescriptor;var s=Object.getOwnPropertyNames;var d=Object.prototype.hasOwnProperty;var c=(o,e)=>{for(var i in e)n(o,i,{get:e[i],enumerable:!0})},g=(o,e,i,a)=>{if(e&&typeof e=="object"||typeof e=="function")for(let t of s(e))!d.call(o,t)&&t!==i&&n(o,t,{get:()=>e[t],enumerable:!(a=r(e,t))||a.enumerable});return o};var h=o=>g(n({},"__esModule",{value:!0}),o);var u={};c(u,{mobile:()=>m});const m=typeof window<"u"&&(matchMedia("(pointer: coarse)").matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));return h(u);})();
+
+const packs=JSON.parse(document.getElementById("kyoto-packs").textContent);const touch=KyotoDevice.mobile;(async function launch(files,mobile){
+ const loading=document.getElementById('loading')
  const status=document.getElementById('status')
  const bar=document.querySelector('#bar i')
  const retry=document.getElementById('again')
@@ -103,6 +336,18 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
  const done=new Array(files.length).fill(0)
  const total=files.reduce((n,f)=>n+f.size,0)
  const chunks=[]
+ const hint=loading.querySelector('.hint')
+ if(mobile){
+   loading.dataset.touch='true'
+   hint.textContent='左侧移动 · 右侧滑动转向 · 建议横屏游玩'
+ }
+ function refresh(message){
+   if(message)status.textContent=message
+   count.textContent=''
+   retry.textContent='刷新重试'
+   retry.onclick=()=>location.reload()
+   retry.hidden=false
+ }
  const paint=()=>{
    const n=done.reduce((a,b)=>a+b,0)
    const percent=Math.floor(n*100/total)
@@ -111,7 +356,8 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
    count.textContent=(n/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB'
  }
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- async function load(i){
+ const unpack=blob=>new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+ async function load(i,reload){
    const f=files[i]
    for(let attempt=0;attempt<3;attempt++){
      const controller=new AbortController()
@@ -122,7 +368,7 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
      }
      try{
        resetTimer()
-       const res=await fetch('./'+f.name,{signal:controller.signal,cache:attempt?'reload':'force-cache'})
+       const res=await fetch('./'+f.name,{signal:controller.signal,cache:attempt||reload?'reload':'force-cache'})
        if(!res.ok)throw Error('HTTP '+res.status)
        const reader=res.body.getReader(),data=new Uint8Array(f.size)
        let offset=0
@@ -135,11 +381,15 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
          done[i]=offset
          paint()
        }
+       clearTimeout(timer)
+       reader.releaseLock()
        if(offset!==f.size)throw Error('资源不完整')
        const hash=await crypto.subtle.digest('SHA-256',data)
        if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==f.digest)throw Error('校验失败')
-       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-       chunks[i]=await new Response(stream).blob()
+       // Retain compressed packs on touch devices during the network phase.
+       // Never concatenate the complete program into a JavaScript string.
+       const blob=new Blob([data])
+       chunks[i]=mobile?blob:await unpack(blob)
        return
      }catch(e){
        done[i]=0
@@ -149,21 +399,38 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
      }finally{clearTimeout(timer)}
    }
  }
- async function run(){
+ async function run(reload=false){
    retry.hidden=true
+   retry.onclick=null
    paint()
    const queue=files.map((_,i)=>i).filter(i=>!chunks[i])
    let error
    async function worker(){
      while(queue.length&&!error){
-       try{await load(queue.shift())}catch(e){error=e}
+       try{await load(queue.shift(),reload)}catch(e){error=e}
      }
    }
-   await Promise.all(Array.from({length:5},worker))
+   await Promise.all(Array.from({length:mobile?2:5},worker))
    if(error){
      console.warn('Asset transfer stopped',error)
+     paint()
      status.textContent='网络中断，已保留载入进度'
+     retry.onclick=()=>start(true)
      retry.hidden=false
+     return
+   }
+   if(mobile){
+     // One independent gzip stream at a time. Replacing each pack drops
+     // the compressed reference before the next decompressor starts.
+     status.textContent='正在解压资源'
+     for(let i=0;i<chunks.length;i++){
+       count.textContent=(i+1)+' / '+chunks.length
+       chunks[i]=await unpack(chunks[i])
+     }
+   }
+   if(gl.isContextLost()){
+     chunks.length=0
+     refresh('图形环境已中断，请关闭其他页面后重试')
      return
    }
    status.textContent='正在准备场景'
@@ -174,24 +441,66 @@ small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce
    bar.style.transition=''
    const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}))
    chunks.length=0
+   files.length=done.length=0
+   // A script load event signals evaluation, not successful async init.
+   // Keep the inline error reporter's diagnostics and add a way back.
+   const startupFailure=()=>{if(!loading.hidden)refresh()}
+   window.addEventListener('error',startupFailure)
+   window.addEventListener('unhandledrejection',startupFailure)
+   const observer=new MutationObserver(()=>{
+     if(!loading.hidden)return
+     observer.disconnect()
+     window.removeEventListener('error',startupFailure)
+     window.removeEventListener('unhandledrejection',startupFailure)
+   })
+   observer.observe(loading,{attributes:true,attributeFilter:['hidden']})
    const script=document.createElement('script')
    script.src=url
-   script.onload=()=>URL.revokeObjectURL(url)
-   script.onerror=()=>{
+   const release=()=>{
      URL.revokeObjectURL(url)
-     status.textContent='无法启动游戏，请刷新页面'
-     retry.onclick=()=>location.reload()
-     retry.hidden=false
+     script.onload=script.onerror=null
+     script.remove()
+   }
+   script.onload=release
+   script.onerror=()=>{
+     release()
+     refresh('无法启动游戏，请刷新页面')
    }
    document.body.appendChild(script)
  }
- if(!globalThis.DecompressionStream||!globalThis.crypto?.subtle){
-   status.textContent='请用新版 Edge 或 Chrome 通过 HTTPS 打开'
+ async function start(reload){
+   try{await run(reload)}catch(e){
+     chunks.length=0
+     console.warn('Game startup failed',e)
+     refresh('场景准备失败，请关闭其他页面后重试')
+   }
+ }
+ if(!globalThis.crypto?.subtle?.digest){
+   refresh('请通过 HTTPS 在新版浏览器中打开')
    return
  }
- retry.onclick=run
- await run()
-})([{"name":"kyoto-15292a581391a8f1fb.bin","digest":"15292a581391a8f1fb58a3d334dff88b4721d828f5e7471b31b84ff61aab090b","size":3635068},{"name":"kyoto-dfc7d19914bd47ada4.bin","digest":"dfc7d19914bd47ada4391a3f4c4fdb7ab520b7c220dd96e46e6b60c1fdf218eb","size":3946217},{"name":"kyoto-3f4878431b1a1c890f.bin","digest":"3f4878431b1a1c890fbdfbc6aa48bf695168efc745947e48cfa853628287eaef","size":3946535},{"name":"kyoto-114f0d5a033d7bd940.bin","digest":"114f0d5a033d7bd940fbbc7c8bd82065f1c80e4fb6e70f14df2c65e14427346b","size":3945120},{"name":"kyoto-ffb50c51022b8d5859.bin","digest":"ffb50c51022b8d5859afb1546d7fe9b4c8a1cf96c7fbfe0c7df8fceac82a9cfc","size":3945815},{"name":"kyoto-ca952e39071d738566.bin","digest":"ca952e39071d7385667e9d29d07b8764dda99d65aa41fe58cb2db2a272bad70c","size":3696306},{"name":"kyoto-4a231133b2f1c360da.bin","digest":"4a231133b2f1c360da2e680474066a94599f776b766ac17ea4af10ec1a378617","size":1894322},{"name":"kyoto-4d79c9adef16433823.bin","digest":"4d79c9adef164338232313643226214912b64d1e2abd3c12e2f46da52ab2f6fa","size":3946002},{"name":"kyoto-ea21a3cfb942325896.bin","digest":"ea21a3cfb94232589685abd2d5bf0d4da6bcbc0347615430931ce8479e168ee9","size":3946760},{"name":"kyoto-0057696843ad750056.bin","digest":"0057696843ad750056c2a9a3b1c26d1c8759755ed9c17e3b57899221524c72a3","size":3946014},{"name":"kyoto-de2d670ab040152011.bin","digest":"de2d670ab040152011742f37b3955a3c681c177ac44ea74811d4b3a3f863b712","size":3939351},{"name":"kyoto-6d9f681813966bc197.bin","digest":"6d9f681813966bc197ebb072b2d53fc434d878fc8c8bbcf42a5d2b6f186a9340","size":3946109},{"name":"kyoto-d41fb8efb81d49c844.bin","digest":"d41fb8efb81d49c84463a6a7a45d9b694e399d29682ea86f6088b635e0889ad8","size":3945563},{"name":"kyoto-669b48b40fffaef271.bin","digest":"669b48b40fffaef27154cafe3a8197f2e18481b0b7bed4e7fc90b10f80e2f180","size":3946844},{"name":"kyoto-38092b9e6bede151d8.bin","digest":"38092b9e6bede151d87b14ee0b02d140dfe0e78ffd8f86b35e89512839eb63cb","size":3946448},{"name":"kyoto-1ef75703b7c4451aa8.bin","digest":"1ef75703b7c4451aa8382e633e9ee54294d0fee3458649fe3212bd2cbcd97f14","size":3594711},{"name":"kyoto-158068c73072da55bd.bin","digest":"158068c73072da55bdf267e3e4ee2f91d4ccf5b3a24dd51b8ea2b81338812a62","size":3933431},{"name":"kyoto-ebd5b3c06ec7859e12.bin","digest":"ebd5b3c06ec7859e1226cd65520d7f1da0d55ef6d7473e52a449b2570f1fc1e3","size":3934782},{"name":"kyoto-cf48e0b74ca3f55728.bin","digest":"cf48e0b74ca3f55728a9df1bdb8b7291be000baa1e1e475bef6986bcb4abef2c","size":3915662},{"name":"kyoto-2c08b07aabb575fc7e.bin","digest":"2c08b07aabb575fc7e453338ff88078e93c6a36e6b8307027ed7e8ac4579e5f1","size":3896988},{"name":"kyoto-d5ebe6390f19b80207.bin","digest":"d5ebe6390f19b8020779f5b6db20037fd7c5702ff3729c669ba0924a33ffc471","size":3899343},{"name":"kyoto-fd0b5ad47b8875e297.bin","digest":"fd0b5ad47b8875e297747930e4908e72aa475cc014b22e40819ed369d2bf0081","size":3669238},{"name":"kyoto-477bb4fdbf202b9bce.bin","digest":"477bb4fdbf202b9bce43362cf1568a01f604b9f7a545f5dbc3038b7f8ff41f7a","size":3519621},{"name":"kyoto-5d169045a2ce3a1a08.bin","digest":"5d169045a2ce3a1a083a2bb5feaf04df02308e09bd4baf85ebb7877a8a0c9285","size":3377285},{"name":"kyoto-ee093970b5e3356765.bin","digest":"ee093970b5e33567656bb92d3e84b8c895434387bcdddab653cda172b3be4249","size":3533718},{"name":"kyoto-f301e75afd655edfec.bin","digest":"f301e75afd655edfecf3827402ccaac207cd8ef4833ba1151fdbc9a777c28614","size":3066520},{"name":"kyoto-41de58f1bc1f960c08.bin","digest":"41de58f1bc1f960c08bcfb6e8cf0f2ee22582cf8d528075ad788e6e72e846bb7","size":184152}])</script><script type="text/plain" id="credits">京都大学模拟器 · 吉田的秋天 IV
+ try{
+   if(typeof Blob.prototype.stream!=='function'||typeof ReadableStream.prototype.pipeThrough!=='function')throw Error()
+   new DecompressionStream('gzip')
+ }catch{
+   refresh('浏览器无法解压游戏资源，请使用新版 Safari、Chrome 或 Edge')
+   return
+ }
+ // Reuse the actual, still-small game canvas. A second test context can
+ // consume a scarce graphics slot on mobile browsers.
+ let gl
+ try{
+   gl=document.getElementById('world').getContext('webgl2',{
+     alpha:true,depth:true,stencil:false,antialias:false,premultipliedAlpha:true,
+     preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false
+   })
+ }catch{}
+ if(!gl||gl.isContextLost()){
+   refresh('无法启用 WebGL 2，请关闭其他页面后用系统浏览器重试')
+   return
+ }
+ await start(false)
+})(packs[touch?"mobile":"desktop"].files,touch)})()</script><script type="text/plain" id="credits">京都大学模拟器 · 吉田的秋天 IV
 Yoshida · Kyoto campus simulator
 
 本项目是一款非官方单人游戏，与京都大学、寺社、交通机构和原作权利人无隶属或授权推广关系。地图为游玩而简化，包含经过压缩的道路和线路、近似的建筑以及虚构活动，不能代替导航、校务或营业信息。
