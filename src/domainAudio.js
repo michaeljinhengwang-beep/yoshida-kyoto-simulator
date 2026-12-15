@@ -2,7 +2,8 @@
 // paused, never let an earlier chant leak into the next scene.
 import base from './fathomSound.js'
 import extra from './newCues.js'
-const tracks={...base,...extra}
+import shikigami from './shadowSound.js'
+const tracks={...base,...extra,...shikigami}
 let ac,bus,decoded=null,muted=false
 try{muted=localStorage.getItem('yoshida.sound.off')==='1'}catch{}
 function wake(){

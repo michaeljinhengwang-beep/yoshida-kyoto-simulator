@@ -81,9 +81,9 @@ const testSite=process.argv[2]==='site',live=process.argv[2]==='live'||testSite,
  await shot('meg')
  await tap(key('G'));await step(4)
  await tap('#skip');await step(5)
- await tap(key('K'));await step(4)
- if(!live){const g=await get();assert(g.domain&&!g.cin&&g.spell==='K')}
- await tap(key('G'));await step(5)
+ await tap(key('K'));await step(4);await shot('nue')
+ if(!live){const g=await get();assert(g.domain&&g.cin&&g.spell==='K')}
+ await tap('#skip');await step(10);await tap(key('G'));await step(5)
  await tap('#mini');await step(2);await shot('map')
  await tap('#cross');await step(2)
  await tap('#pause');await wait(156);await shot('pause')

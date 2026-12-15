@@ -141,7 +141,7 @@ export function garden({scene,player,camera,origin,tier,prepare}){
  }
  function leave(){reveal();root.removeFromParent()}
  prepare(root)
- return {view,sync,update,leave,reveal,dispose(){leave();release(root)},
+ return {view,sync,update,leave,reveal,cover(on){root.visible=!on},dispose(){leave();release(root)},
   enter(angle){
     yaw=angle;root.rotation.y=-angle;root.position.copy(origin);scene.add(root)
     u.toRoom.value.setFromMatrix4(new T.Matrix4().makeRotationY(yaw));update(0)

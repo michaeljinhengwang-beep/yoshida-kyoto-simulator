@@ -4,6 +4,7 @@ import {effects} from './pulse.js'
 import {infinity,INTRO} from './infinity.js'
 import {garden,GARDEN} from './garden.js'
 import {limitless,beats} from './limitless.js'
+import {shadows,signs} from './shadows.js'
 import {soundStage} from './domainAudio.js'
 export const heroes=[
  ['五条悟','苍','赫','虚式 · 茈','无量空处','J / K / L 蓄力，空格直接发射。F 飞行。'],
@@ -13,13 +14,13 @@ export const heroes=[
 const {sin,cos,min,max}=Math,V=T.Vector3,$=s=>document.querySelector(s)
 const msg=(e,t)=>{if(e.textContent!==t)e.textContent=t}
 const commands=['J','K','L','G']
-const palettes=[[0x209dff,0xff253c,0xc548ff],[0x62e6ff,0xffb335,0x2779ee],[0x37d7d8,0xff132c,0xff814c]]
+const palettes=[[0x209dff,0xff253c,0xc548ff],[0x8aafff,0xbe76ff,0x378efe],[0x37d7d8,0xff132c,0xff814c]]
 export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,profile,toast,aim,barrier,restore,prepare,tier}){
  const h=profile-10,role=heroes[h],hud=$('#arts'),bar=$('#moves'),note=$('#style')
  const fx=effects(scene,strikeLight),cd=[0,0,0],origin=new V()
- const env={scene,player,camera,origin,tier,prepare}
+ const env={scene,player,strikeLight,camera,origin,tier,prepare}
  const show=h===0?infinity(env):h===1?garden(env):null
- const recital=h===0?limitless(env):null
+ const recital=h===0?limitless(env):h===1?shadows(env):null
  const length=h===1?GARDEN:INTRO
  const audio=soundStage(h)
  let shot=null,charging=false
@@ -100,9 +101,9 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
   if(!stage&&h!==0)range=lead.distanceTo(dest)
   const start=lead.clone().addScaledVector(desired,min(.56,range*.416))
   start.x-=v.z*.201;start.z+=v.x*.201
-  if(h===0){
+  if(recital){
    fx.clear();late=[]
-   const config=beats[spell]
+   const config=(h===0?beats:signs)[spell]
    cd[j]=config.cut+config.tail
    shot={...config,style,kind:spell,start,lead,dest,t:0,last:0,landed:false}
    if(stage)show.cover(true)
@@ -116,10 +117,6 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
     fx.burst(dest,col,size,style==='12K')
     if(!stage)crowd.hit(lead,dest,style,[[0,0,0],[.599,.741,1.185],[.437,.648,.645]][h][j])
     if(style==='12J')late.push([clock+.209,()=>fx.burst(dest,col,size*.739)])
-    if(stage&&h===1){
-     const other=dest.clone().add(new V(v.z*2.512,-.981,-v.x*2.512))
-     fx.fire(other,dest,style,col,()=>fx.burst(dest,col,.739))
-    }
   })
  }
  function press(k,yaw,pitch=0){
@@ -146,7 +143,7 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
     if(charging&&q.t>=q.cut)reveal()
     audio.cast(q.t,q.name)
     if(!charging){
-      const s=q.t-q.cut,f=min(1,s/q.travel),radius=q.kind==='L'?1.19:q.kind==='J'?.809:.42
+      const s=q.t-q.cut,f=min(1,s/q.travel),radius=h===1?q.radius*.69:q.kind==='L'?1.19:q.kind==='J'?.809:.42
       if(!stage){
         if(f>q.last){
           // Sweep only the visible section of this frame, from palm to impact.
@@ -157,10 +154,19 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
           crowd.hit(q.dest,q.dest,q.style,q.radius)
           q.landed=true
         }
-        if(q.kind==='J'&&q.last===1&&s<1.683)crowd.hit(q.dest,q.dest,q.style,q.radius)
+        if(!h&&q.kind==='J'&&q.last===1&&s<1.683)crowd.hit(q.dest,q.dest,q.style,q.radius)
+      }
+      if(h===1&&f>=1&&q.last<1){
+        const col=palettes[1][commands.indexOf(q.kind)]
+        fx.burst(q.dest,col,q.radius*1.16)
+        if(stage){
+          const side=new V().subVectors(q.dest,q.lead).normalize()
+          const other=q.dest.clone().add(new V(side.z*2.512,-.91,-side.x*2.512))
+          fx.fire(other,q.dest,q.style,col,()=>fx.burst(q.dest,col,.739))
+        }
       }
       q.last=f;cd[commands.indexOf(q.kind)]=max(0,q.tail-s)
-      strikeLight.color.set(palettes[0][commands.indexOf(q.kind)])
+      strikeLight.color.set(palettes[h][commands.indexOf(q.kind)])
       strikeLight.position.lerpVectors(q.start,q.dest,f)
       strikeLight.intensity=min(1,q.start.distanceTo(q.dest)/4)*(f<1?19:49*Math.exp(-6*(s-q.travel)))
       if(s>=q.tail)abort()

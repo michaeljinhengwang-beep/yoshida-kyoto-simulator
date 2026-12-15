@@ -54,7 +54,7 @@ export function motionLayer(h,model,template){
     after(dt,cast,fly,blink,time,skill,idle,sequence,domain){
       const cut=sequence>=0
       const acting=!h&&cut&&skill==='G'
-      const palms=cut&&(h===1&&sequence<7.35||h===0&&['K','L'].includes(skill))
+      const palms=cut&&(h===1&&skill==='G'&&sequence<7.35||h===0&&['K','L'].includes(skill))
       for(const m of fingers)m.visible=!palms
       const ramp=(a,b)=>T.MathUtils.smoothstep(sequence,a,b)
       let rise=ramp(.88,2.71),open=ramp(2.66,3.678),cross=ramp(4.094,4.709),relax=ramp(10.67,11.98)
@@ -75,6 +75,8 @@ export function motionLayer(h,model,template){
              .slerp(signs.split[key]??q,open)
              .slerp(signs.G[key],cross).slerp(signs.rest?.[key]??q,relax)
           }
+        }else if(cut&&h===1&&skill!=='G'){
+          node.quaternion.slerp(attack[key]??q,.68+.32*ramp(.02,.34))
         }else if(cut&&h===1){
           node.quaternion.copy(signs.clasp[key]??q)
             .slerp(signs.bind[key]??q,ramp(0,1.161))

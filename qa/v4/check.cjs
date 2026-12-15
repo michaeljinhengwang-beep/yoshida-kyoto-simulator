@@ -42,7 +42,7 @@ const results=await p.evaluate(()=>{
      key(move);advance(2)
      let {combat,crowd}=qa.get()
      check(!at.dead&&combat.skill===move,'early impact '+id+move)
-     if(id===10){
+     if(id!==12){
         check(combat.cinematic,'intro '+move)
         qa.press('Space');advance(1)
         check(!combat.cinematic&&!qa.get().air,'skip '+move)
@@ -72,7 +72,7 @@ const results=await p.evaluate(()=>{
      qa.press('Space');advance(2)
    }
    key('J');advance(2)
-   if(id===10)qa.press('Space')
+   if(id!==12)qa.press('Space')
    advance(18)
    check(qa.get().crowd.down===0,'NPC hit outside domain')
    key('G');advance(1)

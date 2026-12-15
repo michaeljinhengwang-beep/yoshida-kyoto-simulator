@@ -65,7 +65,7 @@ export function touchControls({hud,canvas,press,turn,zoom,idle,blocked}){
    root.classList.toggle('riding',!!ride)
    root.classList.toggle('domain',inside)
    leap.innerHTML=flying?icon('up')+'<span>上升</span>':icon('jump')+'<span>跳跃</span>'
-   find('#skip span').textContent=inside&&combat?.skill==='G'?'跳过':'发射'
+   find('#skip span').textContent=inside&&combat?.skill==='G'?'跳过':combat?.skill&&moves.querySelector('[data-move=J] span')?.textContent==='玉犬'?'出击':'发射'
    for(const b of moves.querySelectorAll('[data-move]')){
      const k=b.dataset.move
      if(k==='F'&&!b.querySelector('span'))b.innerHTML='<span></span>'

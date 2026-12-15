@@ -585,7 +585,7 @@ function switcher(){
  para(mobile?'点选下方角色。右手滑动瞄准，点术式施放。命中 NPC 会使其死亡，可在地图中重进本区恢复。':'J / K / L 朝镜头方向施放术式。G 可直接展开领域，再按 G 回到原处。空格跳过演出，蓄力时可直接发射。术式命中 NPC 即死亡，按 1 / 2 / 3 重进本区可恢复。')
  const party=line(paper,'party')
  heroes.forEach(([name,j,k,l,g,desc],i)=>{
-   let b=button(party,'<b>'+(profile===i+10?'✓ ':'')+name+'</b><i>'+j+'　/　'+k+'　/　'+l+'</i><strong>'+(mobile?'':'G　')+g+'</strong><span>'+(mobile?['可起飞、升降和悬停','领域内式神会追加攻击','逕庭拳带有延迟冲击'][i]:desc)+'</span>',()=>select(i+10))
+   let b=button(party,'<b>'+(profile===i+10?'✓ ':'')+name+'</b><i>'+j+'　/　'+k+'　/　'+l+'</i><strong>'+(mobile?'':'G　')+g+'</strong><span>'+(mobile?['可起飞、升降和悬停','召唤式神，领域内追加一次攻击','逕庭拳带有延迟冲击'][i]:desc)+'</span>',()=>select(i+10))
    b.prepend(portrait(renderer,spawn,i))
    b.style.setProperty('--h',['#a9dcff','#8edac4','#ffad96'][i])
  })
