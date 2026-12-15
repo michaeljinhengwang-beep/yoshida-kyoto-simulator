@@ -1,0 +1,12 @@
+/node_modules/
+/dist/
+/qa/*.html
+/qa/**/*.jpg
+/qa/**/*.png
+/qa/**/*.mp4
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.env
+.env.*

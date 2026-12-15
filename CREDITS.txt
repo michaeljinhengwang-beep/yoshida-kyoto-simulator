@@ -1,0 +1,93 @@
+京都大学模拟器 · 吉田的秋天 IV
+Yoshida · Kyoto campus simulator
+
+本项目是一款非官方单人游戏，与京都大学、寺社、交通机构和原作权利人无隶属或授权推广关系。地图为游玩而简化，包含经过压缩的道路和线路、近似的建筑以及虚构活动，不能代替导航、校务或营业信息。
+
+本文件说明游戏中不同作品和数据的出处。各项授权仅适用于相应的材料。仓库中的其他代码、角色设计和名称不因此获得统一的开源许可。公开版使用程序生成的器乐、环境声和音效，不含录屏、影视片段或对白音轨。
+
+角色与动画
+
+术师与术式为《咒术回战》的非官方同人演绎。原作 © 芥见下下／集英社，动画 © 芥見下々／集英社・呪術廻戦製作委員会。游戏中以代码搭建人物、服装、表情和姿势，实时渲染技能效果。第三方软件及素材的许可不涵盖这些原作角色和设定。
+
+Microsoft Rocketbox，© 2020 Microsoft，MIT
+https://github.com/microsoft/Microsoft-Rocketbox
+glTF 转换来自 Bassem Chagra 的 rocketbox-threejs v0.1.3，MIT
+https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.1.3
+选用模型经过网格、材质、骨骼、动作重定向和服装调整。人物、动作、简化网格和纹理数据包含在 src/studentData.js、src/studentMotion.js、src/crowdIndices.js 和 src/materialBank.js 中。
+
+地图与地形
+
+© OpenStreetMap contributors，Open Database License 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+根据 OpenStreetMap 数据提取、筛选并转换了道路、建筑位置与商家位置。相应的派生地理数据库按 ODbL 1.0 提供。游戏使用的地理数据与布局随源代码提供，包含 src/inari-gis.json、src/campusSurvey.json 中的道路、src/surround.js、src/campus.js、src/kiyo.js 与 src/inari.js 的相关数据。
+
+出典：国土地理院「地理院タイル（標高タイル DEM・DEM5A）」を加工して作成。
+https://maps.gsi.go.jp/development/ichiran.html
+https://maps.gsi.go.jp/help/use.html
+地形按游戏局部坐标采样、拼接和简化，部分山路、台阶和建筑衔接面经过调整。
+
+出典：国土交通省 Project PLATEAU「3D都市モデル（京都市）」2025 年度の建築物データを加工して作成。
+https://www.mlit.go.jp/plateau/
+https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets
+游戏使用自建的建筑外壳、周边街区和远景，将裁切后的建筑轮廓及高度与上述道路、地形数据结合，生成校园测绘数据、周边城市层与地表明暗。
+
+植被
+
+© 2009 Wildfire Games，0 A.D.，Creative Commons Attribution-ShareAlike 3.0
+http://www.wildfiregames.com/
+https://play0ad.com/
+https://github.com/0ad/0ad/tree/master/binaries/data/mods/public/art
+http://creativecommons.org/licenses/by-sa/3.0/
+杉树、槭树、栎树、蕨类、草和林下地表经网格重排、UV 调整、比例重设、图集生成与压缩。相关素材及修改物，包括 src/wild.js、src/inari-trees.json 及纹理包中的对应素材，均按 CC BY-SA 3.0 提供。
+
+纹理、环境与字体
+
+Poly Haven 及各素材作者，CC0
+https://polyhaven.com/license
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+天空光照由上述 HDRI 重新采样。地面、木材、石材、屋顶和墙面的颜色、法线与粗糙度数据由下列素材及 licenses/poly-haven.txt 中列出的素材加工而成。
+granite_wall stone_pavers sandy_gravel clean_asphalt grass_ground forest_ground_05 weathered_brown_planks japanese_camphor_bark white_plaster_02 brushed_concrete red_brick_03 roof_slates_02 japanese_stone_wall wood_floor_deck
+
+正门题字由 Yuji Boku 和 Bitter 字形生成，SIL Open Font License 1.1
+https://github.com/google/fonts/tree/main/ofl/yujiboku
+https://github.com/google/fonts/tree/main/ofl/bitter
+
+渲染与物理
+
+Three.js、three-mesh-bvh、Jolt Physics、fflate、meshoptimizer 使用 MIT 许可。Basis Universal 纹理解码器使用 Apache License 2.0。构建使用 esbuild，测试使用 Playwright。源码树中的 licenses 目录保留对应许可与声明，构建也将其汇入「素材来源与许可.txt」和游戏 HTML。
+https://github.com/mrdoob/three.js
+https://github.com/gkjohnson/three-mesh-bvh
+https://github.com/jrouwe/JoltPhysics
+https://github.com/jrouwe/JoltPhysics.js
+https://github.com/101arrowz/fflate
+https://github.com/zeux/meshoptimizer
+https://github.com/BinomialLLC/basis_universal
+https://developers.openai.com/blog/building-afterlight-with-astra
+
+实景与校史参考
+
+京都大学吉田校区
+https://www.kyoto-u.ac.jp/ja/access/campus/yoshida/map6r-y
+https://www.kyoto-u.ac.jp/ja/about/facilities/kyoto-u-photo/clocktower-photo
+https://www.kyoto-u.ac.jp/ja/about/facilities/campus/clocktower/visitor/facility
+https://www.kyoto-u.ac.jp/sites/default/files/embed/jaaccessdownlodemapdocuments2014pictorial-j-main.pdf
+https://www.kyoto-u.ac.jp/ja/about/facilities/fukuri-after/after/fa-gym/yoshida
+https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/map/floormap_kumainlib.pdf
+清水寺与清水坂
+https://www.kiyomizudera.or.jp/map/
+https://www.kiyomizudera.or.jp/history.php
+https://kunishitei.bunka.go.jp/bsys/maindetails/102/1729
+https://www.oboco.jp/
+https://8284.co.jp/shop/kiyomizuzaka.html
+https://kiyomizu-haneikai.com/shop/shop-02/
+伏见稻荷大社与门前町
+https://inari.jp/trip/map01/
+https://inari.jp/trip/map02/
+https://nezameya.com/
+https://www.inariya-kyoto.com/about/
+https://vortexgaming.io/postdetail/399732
+京都市交通局
+https://www2.city.kyoto.lg.jp/kotsu/busdia25/m/45330004.shtm
+https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/tika/travel_time.html
+Google Earth 和街景用于目视检查地势与布局，游戏没有打包其照片、地图影像或实景模型。

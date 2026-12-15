@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>京都大学模拟器 · 吉田的秋天 IV</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#11282d;color:#fffef6;user-select:none;font:14px "Microsoft YaHei UI",system-ui}canvas{display:block}#world{width:100vw;height:100vh;touch-action:none;cursor:grab}#world:active{cursor:grabbing}
+#hud,#loading,#overlay{position:fixed;inset:0}#hud{pointer-events:none;background:linear-gradient(180deg,#15293236,transparent 18%,transparent 79%,#0b1c2c47)}[hidden]{display:none!important}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;transition:background .18s,border-color .18s}button:focus-visible{outline:2px solid #e9b37a;outline-offset:2px}
+#loading{z-index:9;background:#0f302f;display:grid;place-content:center;text-align:center}h1,h2,p{margin:0}h1,h2,.serif{font-family:"Yu Mincho",SimSun,serif;letter-spacing:.06em}
+#loading h1{font-size:40px;margin:12px 0 22px}#status{color:#c7d7d3;letter-spacing:.14em;margin:12px}
+#bar{height:2px;background:#ffffff26}#bar i{display:block;height:100%;width:2%;background:#f2be7c;transition:width .2s}
+small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce91}
+#place,#clock,#mini,#tips,#use,#journey,#note{position:absolute}
+#place,#clock,#use,#note,#journey{background:rgba(12,36,40,.87);box-shadow:0 4px 22px #15242e20;border:1px solid #fff3;border-radius:7px}
+#place{left:2.6vw;top:4.2vh;padding:13px 21px 13px 18px;border-left:3px solid #f5bf77}
+#place h2{font-size:25px;margin:4px 0 8px;font-weight:600}#objective{font-size:13px;color:#f2eddc;display:flex;align-items:center;gap:9px}
+#arrow{width:13px;color:#ffd197;font-size:17px;text-align:center}#clock{right:2.6vw;top:4.2vh;display:flex;align-items:center;padding:9px 15px;gap:14px}
+#clock b{font:500 21px/1 'Segoe UI';letter-spacing:.04em;font-variant-numeric:tabular-nums}#stamps{border-left:1px solid #ffffff50;padding-left:13px;font-size:12px;color:#ffe1b7}
+#mini{left:2.6vw;bottom:5vh;border-radius:100%;border:3px solid #fffeea;box-shadow:0 2px 16px #11241d60;width:clamp(122px,12vw,181px);aspect-ratio:1;pointer-events:auto;cursor:pointer}
+#tips{bottom:4.9vh;right:2.6vw;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:73vw;pointer-events:auto}
+#tips button,#tips span{display:flex;align-items:center;gap:7px;background:#10242bc7;padding:7px 10px;border-radius:5px;font-size:12px}
+#tips button:hover{background:#227467}kbd{font:600 12px/1 'Segoe UI';color:#253e43;background:#fff9eb;padding:4px 6px;border-radius:3px;min-width:20px;text-align:center}
+#use,#note{left:50%;transform:translateX(-50%);bottom:15%;padding:10px 16px;font-size:15px;pointer-events:auto;white-space:nowrap}#use{left:calc(50% + 66px);transform:none;bottom:24%}#use kbd{margin-right:12px}
+@media(max-width:1740px){#tips span{display:none}}@media(min-width:1280px) and (max-width:1740px){#tips span:nth-of-type(1){display:flex}}@media(max-width:980px){#tips button:nth-child(5){display:none}}#use:hover{background:#1d6259}#note{bottom:unset;top:6%;pointer-events:none;font-size:14px}
+#overlay{display:grid;place-items:center;background:#0b232b75;z-index:4}
+#paper{background:#faf7ee;color:#1d383b;box-shadow:0 15px 100px #0e1a24a8;border-radius:12px;padding:30px;width:min(520px,92vw);max-height:92vh;overflow-y:auto}
+#paper.large{width:min(940px,94vw)}#paper small{color:#906040}#paper h1{margin:8px 0 14px;font-size:29px}#paper p{color:#4f6766;line-height:1.9;margin:10px 0 17px}#paper header{display:flex;justify-content:space-between;align-items:center}
+#paper button{padding:10px 12px;border-radius:5px}#paper button:hover{background:#e3e8df}#paper .go{background:#165c51;color:white}#paper .go:hover{background:#1f7865}#paper .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;align-items:center}
+#paper .choice{display:flex;align-items:center;gap:13px;border-bottom:1px solid #163f3c1e;justify-content:space-between;width:100%;line-height:1.4;border-radius:0}
+#paper .choice b{flex:1}#paper .choice i{font-style:normal;font-size:12px;color:#63706f}#paper .choice em{font-style:normal;text-align:center;font-size:12px;background:#d9e5d9;color:#245348;padding:5px 7px;border-radius:3px;min-width:34px}
+#atlas{display:grid;grid-template-columns:1fr 242px;gap:22px;margin:18px 0}#map{width:100%;height:100%;min-height:224px;max-height:395px;background:#d3dfc9;border-radius:6px;cursor:pointer}#copyright{font-size:11px;color:#657675;line-height:1.8}#paper .aside{color:#7d694f;font-size:12px}
+#journey{bottom:6%;left:50%;transform:translateX(-50%);padding:16px 20px;width:min(520px,88vw)}#journey h2{font-size:20px;margin-bottom:11px}#journey div{height:3px;background:#fff3;margin:11px 0}#journey i{height:3px;display:block;background:#ffcf81}#journey span{font-size:13px;color:#f8e1bf}#journey footer{font-size:12px;color:#cdd9d2}
+@media(max-width:760px){#tips span,#tips button:nth-child(n+6){display:none}#atlas{grid-template-columns:1fr}#place{padding:8px 13px}#place h2{font-size:19px}#stamps{display:none}#paper{padding:20px}#note{top:23%}}
+#atlas section{max-height:min(43vh,395px);overflow:auto;scrollbar-width:thin}#atlas{align-items:start}#map{aspect-ratio:1.55;min-height:0;height:auto}#clock #balance{color:#f4d49c;font-variant-numeric:tabular-nums}#arts{position:absolute;inset:0;pointer-events:none}
+#deck{position:absolute;right:2.6vw;bottom:calc(5vh + 46px);text-align:right;display:grid;justify-items:end;gap:7px}
+#style{font-size:15px;color:#fffef3;font-weight:600;text-shadow:0 1px 4px #102125}#moves{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:74vw}#moves button{pointer-events:auto;color:#fff;border-bottom:2px solid #a4dbd0;background:#132532e8;font-size:13px;padding:8px 10px;position:relative}#moves button:hover{background:#17594f}#moves kbd{margin-right:7px}#moves s:not(:empty){position:absolute;inset:0;background:#202435de;display:grid;place-items:center;text-decoration:none;color:#f4d28a;font-weight:600}
+#hud.inside #mini,#hud.inside #tips,#hud.inside #place,#hud.inside #use,#hud.inside #clock{display:none}#hud.inside #deck{bottom:5vh}
+#paper .party{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#paper .party button{border-top:4px solid var(--h);padding:15px;background:#1c3037;color:#fbf2df;display:flex;flex-direction:column;line-height:1.75;gap:8px}#paper .party button:hover{background:#205c57}#paper .party img{width:calc(100% + 30px);margin:-15px -15px 4px;aspect-ratio:488/298;object-fit:cover}#paper .party b{font-size:23px;letter-spacing:.1em;font-family:serif}#paper .party i{font-style:normal;color:var(--h);font-size:13px}#paper .party span{font-size:13px;color:#d2e4dc}#paper .buy b{display:grid;gap:5px}#paper .buy i{font-weight:400}#paper .buy em{min-width:72px}
+@media(max-width:770px){#paper .party{grid-template-columns:1fr}#moves button{font-size:11px;padding:4px}#tips button:nth-child(n+5){display:none}#use{left:50%;bottom:36%;transform:translateX(-50%)}}
+#hud.showing{background:transparent}#hud.showing>*{display:none}
+#hud.inside #deck{bottom:3.7vh;opacity:.84}#hud.inside #moves button{font-size:12px;background:#1113239c;border-bottom-color:#acd5e4}
+#hud.inside #moves button:hover{background:#34545f}
+#hud.inside #moves kbd{background:transparent;color:#cde9ff;border:1px solid #acd5e450}
+#hud.inside #style{font-size:13px;letter-spacing:.13em;font-weight:500}
+</style>
+<body><div id="loading"><small>KYOTO　 /　 YOSHIDA</small><h1>京都大学模拟器</h1><div id="bar"><i></i></div><div id="status">准备秋季学期</div></div>
+<canvas id="world"></canvas><div id="hud"><div id="foot">
+<section id="place"><small id="region"></small><h2 id="where"></h2><div id="objective"><span id="arrow">↑</span><span id="task"></span></div></section>
+<canvas id="mini" width="354" height="354" title="展开地图 M"></canvas><div id="tips"><button id="stroll" data-key="KeyR" hidden></button><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 跑步</span><span><kbd>空格</kbd> 跳跃</span><button data-key="KeyV"><kbd>V</kbd> 视角</button><button data-key="KeyM"><kbd>M</kbd> 地图</button><button data-key="KeyC"><kbd>C</kbd> 角色</button><button data-key="KeyI"><kbd>I</kbd> 行囊</button><button data-key="KeyB"><kbd>B</kbd> 乘车</button><button data-key="Escape"><kbd>Esc</kbd> 菜单</button></div>
+<div id="arts" hidden><div id="deck"><div id="style"></div><div id="moves"></div></div></div>
+<button id="use" hidden></button></div>
+<div id="clock"><b></b><span id="balance"></span><span id="stamps"></span></div>
+<div id="journey" hidden><h2></h2><span></span><div><i></i></div><footer>V　切换车内外　　 Enter　抵达本站　　 Esc　暂停</footer></div>
+<div id="note" hidden></div></div><div id="overlay" hidden><section id="paper"></section></div>
+<script>function fail(msg){document.querySelector('#loading').hidden=false;document.querySelector('#status').textContent=String(msg).slice(0,180)}window.onerror=(msg)=>fail(msg);window.onunhandledrejection=e=>fail(e.reason)</script>
+<!--game--></body></html>

@@ -1,0 +1,19 @@
+校园立面新材质 / Kyoto main campus surface library
+Based on CC0 scans by Poly Haven contributors. https://polyhaven.com/license
+https://polyhaven.com/a/rectangular_facade_tiles_02
+https://polyhaven.com/a/granite_tile_03
+https://polyhaven.com/a/granite_tile_04
+https://polyhaven.com/a/granular_concrete
+https://polyhaven.com/a/brick_wall_11
+https://polyhaven.com/a/concrete_wall_006
+https://polyhaven.com/a/concrete_wall_007
+https://polyhaven.com/a/concrete_wall_008
+https://polyhaven.com/a/granite_wall
+https://polyhaven.com/a/stone_wall_03
+https://polyhaven.com/a/concrete_floor_02
+Offline adaptation, custom shader and channel packing for src/surfaces.js and src/cladding.js.
+Cast lettering outlines generated from Yuji Boku by the Yuji Project Authors (Kinuta Font Factory), and Bitter by the Bitter Project authors. Both fonts are used under the SIL Open Font License.
+https://github.com/google/fonts/tree/main/ofl/yujiboku
+https://github.com/google/fonts/tree/main/ofl/bitter
+KTX2 transcoder from Three.js, Basis Universal, Copyright Binomial LLC (Apache-2.0).
+https://github.com/BinomialLLC/basis_universal

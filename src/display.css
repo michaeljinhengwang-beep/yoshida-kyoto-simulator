@@ -1,0 +1,23 @@
+.gpu-card{position:absolute;pointer-events:none;z-index:9;right:2.6vw;top:calc(4.6vh + 51px);padding:13px 15px;color:#f8f5ed;background:rgba(11,28,30,.93);border-radius:6px;font:12px/1.5 'Consolas','Microsoft Yahei',monospace;letter-spacing:0;font-variant-numeric:tabular-nums;width:291px;box-sizing:border-box;border-top:2px solid #61d5b0}
+.gpu-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.gpu-card header strong{font:600 19px/1.4 'Consolas',monospace;color:#72eac9}.gpu-card header span{color:#ccd9d0}.gpu-card canvas{width:100%;height:29px;margin:4px 0;background:repeating-linear-gradient(#57716d6b 0 1px,#ffffff05 1px 14px);display:block}.gpu-card footer{color:#ffcc88}.gpu-card section{margin-top:8px;padding-top:6px;border-top:1px solid #4a5d59}.gpu-card section div{display:flex;justify-content:space-between;position:relative;align-items:center}.gpu-card section i{position:absolute;bottom:0;height:2px;background:#6bd8b274}.gpu-card b{font-weight:400}.gpu-card p{margin:.45em 0 0;font-size:11px;color:#e2d8c2}
+#overlay:has(#paper.graphics){justify-content:flex-start;align-items:center;background:linear-gradient(90deg,#1025335c,transparent 60%);backdrop-filter:none}
+#paper.graphics{margin:0 0 0 2.2vw;width:min(482px,94vw);padding:18px 23px;border-radius:9px;box-shadow:0 12px 60px #081c2690;background:#f8f5edfa}
+#paper.graphics h1{font-size:24px;line-height:1.22;margin:2px 0 6px}
+#paper.graphics header button{font-size:13px;padding:3px}
+#paper .display-head{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 12px;color:#526964}
+#paper .display-head b{font:600 16px 'Segoe UI',sans-serif;color:#106659}
+#paper .display-head span,#paper .display-info{font-size:12px}
+#paper .setting{display:flex;gap:3px;align-items:center;border-top:1px solid #d9dcd2;padding:4px 0}
+#paper .setting label{width:104px;color:#38514e;font-size:13px}
+#paper .setting button{padding:5px 2px;flex:1 0 0;text-align:center;min-width:39px;font-size:13px;border-radius:4px;color:#3e5853}
+#paper .setting button[aria-pressed=true]{background:#245f56;color:white}
+#paper .setting button.inherit{flex:0 0 27px;min-width:26px;color:#b4bfb6}
+#paper .setting.custom label{font-weight:bold;color:#97532b}
+#paper .setting.custom button.inherit{color:#9a4f27}
+#paper .setting button:disabled{opacity:.35;cursor:default}
+#paper .display-actions{display:flex;gap:4px;margin-top:6px}
+#paper .display-actions button{font-size:14px;padding:9px 13px}
+#paper .display-info{line-height:1.5;margin:9px 0 4px;color:#5a6863}
+#paper .display-actions button.go{margin-left:auto}
+@media(max-height:780px){#paper .setting{padding:2px 0}#paper .setting button{padding:4px 2px}#paper.graphics{padding:15px 21px}#paper .display-head{margin:3px 0 6px}}
+@media(max-width:460px){#paper.graphics{padding:12px}#paper .setting label{width:80px;font-size:12px}#paper .setting button{font-size:11px}.gpu-card{max-width:93vw}}
