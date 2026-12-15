@@ -1,0 +1,1154 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="release" content="吉田的秋天 IV · 公开版"><link rel="icon" href="data:,"><title>京都大学模拟器 · 吉田的秋天 IV · 公开版</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#11282d;color:#fffef6;user-select:none;font:14px "Microsoft YaHei UI",system-ui}canvas{display:block}#world{width:100vw;height:100vh;touch-action:none;cursor:grab}#world:active{cursor:grabbing}
+#hud,#loading,#overlay{position:fixed;inset:0}#hud{pointer-events:none;background:linear-gradient(180deg,#15293236,transparent 18%,transparent 79%,#0b1c2c47)}[hidden]{display:none!important}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;transition:background .18s,border-color .18s}button:focus-visible{outline:2px solid #e9b37a;outline-offset:2px}
+#loading{z-index:9;background:#0f302f;display:grid;place-content:center;text-align:center}h1,h2,p{margin:0}h1,h2,.serif{font-family:"Yu Mincho",SimSun,serif;letter-spacing:.06em}
+#loading h1{font-size:40px;margin:12px 0 22px}#status{color:#c7d7d3;letter-spacing:.14em;margin:12px}
+#bar{height:2px;background:#ffffff26}#bar i{display:block;height:100%;width:2%;background:#f2be7c;transition:width .2s}
+small{font:600 10.5px/1.5 'Segoe UI',sans-serif;letter-spacing:.21em;color:#f3ce91}
+#place,#clock,#mini,#tips,#use,#journey,#note{position:absolute}
+#place,#clock,#use,#note,#journey{background:rgba(12,36,40,.87);box-shadow:0 4px 22px #15242e20;border:1px solid #fff3;border-radius:7px}
+#place{left:2.6vw;top:4.2vh;padding:13px 21px 13px 18px;border-left:3px solid #f5bf77}
+#place h2{font-size:25px;margin:4px 0 8px;font-weight:600}#objective{font-size:13px;color:#f2eddc;display:flex;align-items:center;gap:9px}
+#arrow{width:13px;color:#ffd197;font-size:17px;text-align:center}#clock{right:2.6vw;top:4.2vh;display:flex;align-items:center;padding:9px 15px;gap:14px}
+#clock b{font:500 21px/1 'Segoe UI';letter-spacing:.04em;font-variant-numeric:tabular-nums}#stamps{border-left:1px solid #ffffff50;padding-left:13px;font-size:12px;color:#ffe1b7}
+#mini{left:2.6vw;bottom:5vh;border-radius:100%;border:3px solid #fffeea;box-shadow:0 2px 16px #11241d60;width:clamp(122px,12vw,181px);aspect-ratio:1;pointer-events:auto;cursor:pointer}
+#tips{bottom:4.9vh;right:2.6vw;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:73vw;pointer-events:auto}
+#tips button,#tips span{display:flex;align-items:center;gap:7px;background:#10242bc7;padding:7px 10px;border-radius:5px;font-size:12px}
+#tips button:hover{background:#227467}kbd{font:600 12px/1 'Segoe UI';color:#253e43;background:#fff9eb;padding:4px 6px;border-radius:3px;min-width:20px;text-align:center}
+#use,#note{left:50%;transform:translateX(-50%);bottom:15%;padding:10px 16px;font-size:15px;pointer-events:auto;white-space:nowrap}#use{left:calc(50% + 66px);transform:none;bottom:24%}#use kbd{margin-right:12px}
+@media(max-width:1740px){#tips span{display:none}}@media(min-width:1280px) and (max-width:1740px){#tips span:nth-of-type(1){display:flex}}@media(max-width:980px){#tips button:nth-child(5){display:none}}#use:hover{background:#1d6259}#note{bottom:unset;top:6%;pointer-events:none;font-size:14px}
+#overlay{display:grid;place-items:center;background:#0b232b75;z-index:4}
+#paper{background:#faf7ee;color:#1d383b;box-shadow:0 15px 100px #0e1a24a8;border-radius:12px;padding:30px;width:min(520px,92vw);max-height:92vh;overflow-y:auto}
+#paper.large{width:min(940px,94vw)}#paper small{color:#906040}#paper h1{margin:8px 0 14px;font-size:29px}#paper p{color:#4f6766;line-height:1.9;margin:10px 0 17px}#paper header{display:flex;justify-content:space-between;align-items:center}
+#paper button{padding:10px 12px;border-radius:5px}#paper button:hover{background:#e3e8df}#paper .go{background:#165c51;color:white}#paper .go:hover{background:#1f7865}#paper .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;align-items:center}
+#paper .choice{display:flex;align-items:center;gap:13px;border-bottom:1px solid #163f3c1e;justify-content:space-between;width:100%;line-height:1.4;border-radius:0}
+#paper .choice b{flex:1}#paper .choice i{font-style:normal;font-size:12px;color:#63706f}#paper .choice em{font-style:normal;text-align:center;font-size:12px;background:#d9e5d9;color:#245348;padding:5px 7px;border-radius:3px;min-width:34px}
+#atlas{display:grid;grid-template-columns:1fr 242px;gap:22px;margin:18px 0}#map{width:100%;height:100%;min-height:224px;max-height:395px;background:#d3dfc9;border-radius:6px;cursor:pointer}#copyright{font-size:11px;color:#657675;line-height:1.8}#paper .aside{color:#7d694f;font-size:12px}
+#journey{bottom:6%;left:50%;transform:translateX(-50%);padding:16px 20px;width:min(520px,88vw)}#journey h2{font-size:20px;margin-bottom:11px}#journey div{height:3px;background:#fff3;margin:11px 0}#journey i{height:3px;display:block;background:#ffcf81}#journey span{font-size:13px;color:#f8e1bf}#journey footer{font-size:12px;color:#cdd9d2}
+@media(max-width:760px){#tips span,#tips button:nth-child(n+6){display:none}#atlas{grid-template-columns:1fr}#place{padding:8px 13px}#place h2{font-size:19px}#stamps{display:none}#paper{padding:20px}#note{top:23%}}
+#atlas section{max-height:min(43vh,395px);overflow:auto;scrollbar-width:thin}#atlas{align-items:start}#map{aspect-ratio:1.55;min-height:0;height:auto}#clock #balance{color:#f4d49c;font-variant-numeric:tabular-nums}#arts{position:absolute;inset:0;pointer-events:none}
+#deck{position:absolute;right:2.6vw;bottom:calc(5vh + 46px);text-align:right;display:grid;justify-items:end;gap:7px}
+#style{font-size:15px;color:#fffef3;font-weight:600;text-shadow:0 1px 4px #102125}#moves{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:74vw}#moves button{pointer-events:auto;color:#fff;border-bottom:2px solid #a4dbd0;background:#132532e8;font-size:13px;padding:8px 10px;position:relative}#moves button:hover{background:#17594f}#moves kbd{margin-right:7px}#moves s:not(:empty){position:absolute;inset:0;background:#202435de;display:grid;place-items:center;text-decoration:none;color:#f4d28a;font-weight:600}
+#hud.inside #mini,#hud.inside #tips,#hud.inside #place,#hud.inside #use,#hud.inside #clock{display:none}#hud.inside #deck{bottom:5vh}
+#paper .party{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#paper .party button{border-top:4px solid var(--h);padding:15px;background:#1c3037;color:#fbf2df;display:flex;flex-direction:column;line-height:1.75;gap:8px}#paper .party button:hover{background:#205c57}#paper .party img{width:calc(100% + 30px);margin:-15px -15px 4px;aspect-ratio:488/298;object-fit:cover}#paper .party b{font-size:23px;letter-spacing:.1em;font-family:serif}#paper .party i{font-style:normal;color:var(--h);font-size:13px}#paper .party span{font-size:13px;color:#d2e4dc}#paper .buy b{display:grid;gap:5px}#paper .buy i{font-weight:400}#paper .buy em{min-width:72px}
+@media(max-width:770px){#paper .party{grid-template-columns:1fr}#moves button{font-size:11px;padding:4px}#tips button:nth-child(n+5){display:none}#use{left:50%;bottom:36%;transform:translateX(-50%)}}
+#hud.showing{background:transparent}#hud.showing>*{display:none}
+#hud.inside #deck{bottom:3.7vh;opacity:.84}#hud.inside #moves button{font-size:12px;background:#1113239c;border-bottom-color:#acd5e4}
+#hud.inside #moves button:hover{background:#34545f}
+#hud.inside #moves kbd{background:transparent;color:#cde9ff;border:1px solid #acd5e450}
+#hud.inside #style{font-size:13px;letter-spacing:.13em;font-weight:500}
+#drill{position:fixed;inset:0;color:#f9f8f0;pointer-events:none;background:linear-gradient(180deg,#111c2379,transparent 20%,transparent 62%,#101d24b8);font-variant-numeric:tabular-nums}
+#drill section,#drill aside{position:absolute;top:5.3vh;background:#132c31ed;padding:18px 23px;border-radius:8px;box-shadow:0 5px 35px #0e121843}
+#drill section{left:4vw;border-left:4px solid #e3b576}
+#drill aside{right:4vw;text-align:center;min-width:96px}
+#drill small{display:block;color:#ffe2a8;letter-spacing:1.7px;font-size:11px;font-weight:650}
+#drill aside b{font-weight:650;font-size:41px;display:block;line-height:1.24}
+#drill strong{display:block;font-size:20px;font-weight:520;margin:7px 0 11px;letter-spacing:1px}
+#drill .scoreline{display:flex;gap:7px}#drill .scoreline i{background:#ffffff1c;color:#91aaa8;border:1px solid #ffffff12;border-radius:50%;width:22px;height:22px;text-align:center;font:600 normal 12px/20px "Segoe UI"}
+#drill .scoreline .current{color:#193336;background:#f7d197}#drill .scoreline .scored{background:#48ae8a;color:white}#drill .scoreline .miss{background:#c97758;color:white}
+#drill .hoop{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);border:1px solid #ffdcafa8;border-radius:50%;box-shadow:0 1px 4px #13212244}
+#drill .hoop div{width:7px;height:7px;border:1px solid #38232176;background:#ffb575;border-radius:50%}#drill .hoop.okay{border-color:#99f6c3}#drill .hoop.okay div{background:#a0efba}
+#drill .release{position:absolute;bottom:6.5vh;width:100%;display:grid;justify-items:center;gap:16px}
+#drill .range{width:clamp(296px,27vw,518px);height:17px;background:#15252cec;box-shadow:0 0 0 3px #132c317d,0 0 0 4px #f9e7d9c4;border-radius:3px;position:relative}
+#drill .range em{position:absolute;width:4px;top:-5px;height:27px;background:white;box-shadow:0 0 2px #111;border-radius:1px;transform:translateX(-50%)}
+#drill .range i{position:absolute;height:100%;background:linear-gradient(90deg,#3a946d,#99f8ac 50%,#3a946d)}
+#drill .hint{font:600 clamp(16px,1.4vw,25px)/1.4 "Microsoft YaHei UI";text-shadow:0 2px 5px #152932;padding:6px 16px;border-radius:5px;background:#152e36dd}
+#drill .tip{font-size:13px;letter-spacing:.04em;text-shadow:0 1px 5px #000;padding:9px 17px;background:#13242bd1;border-radius:5px}#drill kbd{text-shadow:none;margin:1px 2px}
+#drill.shoot .tip,#drill.shoot .range{opacity:.47}
+#drill.success .hint{color:#adf9bb}
+
+.gpu-card{position:absolute;pointer-events:none;z-index:9;right:2.6vw;top:calc(4.6vh + 51px);padding:13px 15px;color:#f8f5ed;background:rgba(11,28,30,.93);border-radius:6px;font:12px/1.5 'Consolas','Microsoft Yahei',monospace;letter-spacing:0;font-variant-numeric:tabular-nums;width:291px;box-sizing:border-box;border-top:2px solid #61d5b0}
+.gpu-card header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.gpu-card header strong{font:600 19px/1.4 'Consolas',monospace;color:#72eac9}.gpu-card header span{color:#ccd9d0}.gpu-card canvas{width:100%;height:29px;margin:4px 0;background:repeating-linear-gradient(#57716d6b 0 1px,#ffffff05 1px 14px);display:block}.gpu-card footer{color:#ffcc88}.gpu-card section{margin-top:8px;padding-top:6px;border-top:1px solid #4a5d59}.gpu-card section div{display:flex;justify-content:space-between;position:relative;align-items:center}.gpu-card section i{position:absolute;bottom:0;height:2px;background:#6bd8b274}.gpu-card b{font-weight:400}.gpu-card p{margin:.45em 0 0;font-size:11px;color:#e2d8c2}
+#overlay:has(#paper.graphics){justify-content:flex-start;align-items:center;background:linear-gradient(90deg,#1025335c,transparent 60%);backdrop-filter:none}
+#paper.graphics{margin:0 0 0 2.2vw;width:min(482px,94vw);padding:18px 23px;border-radius:9px;box-shadow:0 12px 60px #081c2690;background:#f8f5edfa}
+#paper.graphics h1{font-size:24px;line-height:1.22;margin:2px 0 6px}
+#paper.graphics header button{font-size:13px;padding:3px}
+#paper .display-head{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 12px;color:#526964}
+#paper .display-head b{font:600 16px 'Segoe UI',sans-serif;color:#106659}
+#paper .display-head span,#paper .display-info{font-size:12px}
+#paper .setting{display:flex;gap:3px;align-items:center;border-top:1px solid #d9dcd2;padding:4px 0}
+#paper .setting label{width:104px;color:#38514e;font-size:13px}
+#paper .setting button{padding:5px 2px;flex:1 0 0;text-align:center;min-width:39px;font-size:13px;border-radius:4px;color:#3e5853}
+#paper .setting button[aria-pressed=true]{background:#245f56;color:white}
+#paper .setting button.inherit{flex:0 0 27px;min-width:26px;color:#b4bfb6}
+#paper .setting.custom label{font-weight:bold;color:#97532b}
+#paper .setting.custom button.inherit{color:#9a4f27}
+#paper .setting button:disabled{opacity:.35;cursor:default}
+#paper .display-actions{display:flex;gap:4px;margin-top:6px}
+#paper .display-actions button{font-size:14px;padding:9px 13px}
+#paper .display-info{line-height:1.5;margin:9px 0 4px;color:#5a6863}
+#paper .display-actions button.go{margin-left:auto}
+@media(max-height:780px){#paper .setting{padding:2px 0}#paper .setting button{padding:4px 2px}#paper.graphics{padding:15px 21px}#paper .display-head{margin:3px 0 6px}}
+@media(max-width:460px){#paper.graphics{padding:12px}#paper .setting label{width:80px;font-size:12px}#paper .setting button{font-size:11px}.gpu-card{max-width:93vw}}
+
+</style><style>#loading{background:linear-gradient(0deg,#061b1bf2 1%,#0a2228a8 65%,#0a1922a6),url("./campus.jpg") center 49% / max(142vw,253vh) auto no-repeat,#0f302f;padding:22px;place-content:end center;grid-template-columns:min(90vw,620px);padding-bottom:clamp(36px,12vh,160px);text-align:left}#loading h1{font-size:clamp(28px,5vw,55px);font-weight:500;letter-spacing:.12em;margin:12px 0 26px}#loading #bar{height:3px}#loading #status{margin:0;font-size:14px;letter-spacing:.06em;color:#fffaf1}#loading .row{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:15px}#loading #size{font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#ffe2ae;white-space:nowrap}#loading .hint{margin-top:20px;color:#bcd1ce;font-size:13px;letter-spacing:.05em}#loading #again{border:1px solid #edc888;padding:9px 14px;margin-top:12px;justify-self:start}</style>
+<body><div id="loading"><small>KYOTO　 /　 YOSHIDA</small><h1>京都大学模拟器</h1><div id="bar"><i></i></div><div class="row"><div id="status" role="status">正在连接</div><span id="size"></span></div><button id="again" hidden>继续载入</button><div class="hint">WASD 移动　·　拖动鼠标转向　·　C 选择角色　·　M 地图</div></div>
+<canvas id="world"></canvas><div id="hud"><div id="foot">
+<section id="place"><small id="region"></small><h2 id="where"></h2><div id="objective"><span id="arrow">↑</span><span id="task"></span></div></section>
+<canvas id="mini" width="354" height="354" title="展开地图 M"></canvas><div id="tips"><button id="stroll" data-key="KeyR" hidden></button><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 跑步</span><span><kbd>空格</kbd> 跳跃</span><button data-key="KeyV"><kbd>V</kbd> 视角</button><button data-key="KeyM"><kbd>M</kbd> 地图</button><button data-key="KeyC"><kbd>C</kbd> 角色</button><button data-key="KeyI"><kbd>I</kbd> 行囊</button><button data-key="KeyB"><kbd>B</kbd> 乘车</button><button data-key="Escape"><kbd>Esc</kbd> 菜单</button></div>
+<div id="arts" hidden><div id="deck"><div id="style"></div><div id="moves"></div></div></div>
+<button id="use" hidden></button></div>
+<div id="clock"><b></b><span id="balance"></span><span id="stamps"></span></div>
+<div id="journey" hidden><h2></h2><span></span><div><i></i></div><footer>V　切换车内外　　 Enter　抵达本站　　 Esc　暂停</footer></div>
+<div id="note" hidden></div></div><div id="overlay" hidden><section id="paper"></section></div>
+<script>function fail(msg){document.querySelector('#loading').hidden=false;document.querySelector('#status').textContent=String(msg).slice(0,180)}window.onerror=(msg)=>fail(msg);window.onunhandledrejection=e=>fail(e.reason)</script>
+<script>(async function launch(files){
+ const status=document.getElementById('status')
+ const bar=document.querySelector('#bar i')
+ const retry=document.getElementById('again')
+ const count=document.getElementById('size')
+ const done=new Array(files.length).fill(0)
+ const total=files.reduce((n,f)=>n+f.size,0)
+ const chunks=[]
+ const paint=()=>{
+   const n=done.reduce((a,b)=>a+b,0)
+   const percent=Math.floor(n*100/total)
+   status.textContent='载入吉田校区　'+percent+'%'
+   bar.style.width=(n/total*100)+'%'
+   count.textContent=(n/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB'
+ }
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ async function load(i){
+   const f=files[i]
+   for(let attempt=0;attempt<3;attempt++){
+     const controller=new AbortController()
+     let timer
+     function resetTimer(){
+       clearTimeout(timer)
+       timer=setTimeout(()=>controller.abort(),27000)
+     }
+     try{
+       resetTimer()
+       const res=await fetch('./'+f.name,{signal:controller.signal,cache:attempt?'reload':'force-cache'})
+       if(!res.ok)throw Error('HTTP '+res.status)
+       const reader=res.body.getReader(),data=new Uint8Array(f.size)
+       let offset=0
+       for(;;){
+         const part=await reader.read()
+         if(part.done)break
+         resetTimer()
+         data.set(part.value,offset)
+         offset+=part.value.length
+         done[i]=offset
+         paint()
+       }
+       if(offset!==f.size)throw Error('资源不完整')
+       const hash=await crypto.subtle.digest('SHA-256',data)
+       if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==f.digest)throw Error('校验失败')
+       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
+       chunks[i]=await new Response(stream).blob()
+       return
+     }catch(e){
+       done[i]=0
+       controller.abort()
+       if(attempt===2)throw e
+       await pause(600*(attempt+1))
+     }finally{clearTimeout(timer)}
+   }
+ }
+ async function run(){
+   retry.hidden=true
+   paint()
+   const queue=files.map((_,i)=>i).filter(i=>!chunks[i])
+   let error
+   async function worker(){
+     while(queue.length&&!error){
+       try{await load(queue.shift())}catch(e){error=e}
+     }
+   }
+   await Promise.all(Array.from({length:5},worker))
+   if(error){
+     console.warn('Asset transfer stopped',error)
+     status.textContent='网络中断，已保留载入进度'
+     retry.hidden=false
+     return
+   }
+   status.textContent='正在准备场景'
+   count.textContent='2 / 2　·　场景'
+   bar.style.transition='none'
+   bar.style.width='0%'
+   await pause(50)
+   bar.style.transition=''
+   const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}))
+   chunks.length=0
+   const script=document.createElement('script')
+   script.src=url
+   script.onload=()=>URL.revokeObjectURL(url)
+   script.onerror=()=>{
+     URL.revokeObjectURL(url)
+     status.textContent='无法启动游戏，请刷新页面'
+     retry.onclick=()=>location.reload()
+     retry.hidden=false
+   }
+   document.body.appendChild(script)
+ }
+ if(!globalThis.DecompressionStream||!globalThis.crypto?.subtle){
+   status.textContent='请用新版 Edge 或 Chrome 通过 HTTPS 打开'
+   return
+ }
+ retry.onclick=run
+ await run()
+})([{"name":"kyoto-15292a581391a8f1fb.bin","digest":"15292a581391a8f1fb58a3d334dff88b4721d828f5e7471b31b84ff61aab090b","size":3635068},{"name":"kyoto-dfc7d19914bd47ada4.bin","digest":"dfc7d19914bd47ada4391a3f4c4fdb7ab520b7c220dd96e46e6b60c1fdf218eb","size":3946217},{"name":"kyoto-3f4878431b1a1c890f.bin","digest":"3f4878431b1a1c890fbdfbc6aa48bf695168efc745947e48cfa853628287eaef","size":3946535},{"name":"kyoto-114f0d5a033d7bd940.bin","digest":"114f0d5a033d7bd940fbbc7c8bd82065f1c80e4fb6e70f14df2c65e14427346b","size":3945120},{"name":"kyoto-ffb50c51022b8d5859.bin","digest":"ffb50c51022b8d5859afb1546d7fe9b4c8a1cf96c7fbfe0c7df8fceac82a9cfc","size":3945815},{"name":"kyoto-ca952e39071d738566.bin","digest":"ca952e39071d7385667e9d29d07b8764dda99d65aa41fe58cb2db2a272bad70c","size":3696306},{"name":"kyoto-4a231133b2f1c360da.bin","digest":"4a231133b2f1c360da2e680474066a94599f776b766ac17ea4af10ec1a378617","size":1894322},{"name":"kyoto-4d79c9adef16433823.bin","digest":"4d79c9adef164338232313643226214912b64d1e2abd3c12e2f46da52ab2f6fa","size":3946002},{"name":"kyoto-ea21a3cfb942325896.bin","digest":"ea21a3cfb94232589685abd2d5bf0d4da6bcbc0347615430931ce8479e168ee9","size":3946760},{"name":"kyoto-0057696843ad750056.bin","digest":"0057696843ad750056c2a9a3b1c26d1c8759755ed9c17e3b57899221524c72a3","size":3946014},{"name":"kyoto-de2d670ab040152011.bin","digest":"de2d670ab040152011742f37b3955a3c681c177ac44ea74811d4b3a3f863b712","size":3939351},{"name":"kyoto-6d9f681813966bc197.bin","digest":"6d9f681813966bc197ebb072b2d53fc434d878fc8c8bbcf42a5d2b6f186a9340","size":3946109},{"name":"kyoto-d41fb8efb81d49c844.bin","digest":"d41fb8efb81d49c84463a6a7a45d9b694e399d29682ea86f6088b635e0889ad8","size":3945563},{"name":"kyoto-669b48b40fffaef271.bin","digest":"669b48b40fffaef27154cafe3a8197f2e18481b0b7bed4e7fc90b10f80e2f180","size":3946844},{"name":"kyoto-38092b9e6bede151d8.bin","digest":"38092b9e6bede151d87b14ee0b02d140dfe0e78ffd8f86b35e89512839eb63cb","size":3946448},{"name":"kyoto-1ef75703b7c4451aa8.bin","digest":"1ef75703b7c4451aa8382e633e9ee54294d0fee3458649fe3212bd2cbcd97f14","size":3594711},{"name":"kyoto-158068c73072da55bd.bin","digest":"158068c73072da55bdf267e3e4ee2f91d4ccf5b3a24dd51b8ea2b81338812a62","size":3933431},{"name":"kyoto-ebd5b3c06ec7859e12.bin","digest":"ebd5b3c06ec7859e1226cd65520d7f1da0d55ef6d7473e52a449b2570f1fc1e3","size":3934782},{"name":"kyoto-cf48e0b74ca3f55728.bin","digest":"cf48e0b74ca3f55728a9df1bdb8b7291be000baa1e1e475bef6986bcb4abef2c","size":3915662},{"name":"kyoto-2c08b07aabb575fc7e.bin","digest":"2c08b07aabb575fc7e453338ff88078e93c6a36e6b8307027ed7e8ac4579e5f1","size":3896988},{"name":"kyoto-d5ebe6390f19b80207.bin","digest":"d5ebe6390f19b8020779f5b6db20037fd7c5702ff3729c669ba0924a33ffc471","size":3899343},{"name":"kyoto-fd0b5ad47b8875e297.bin","digest":"fd0b5ad47b8875e297747930e4908e72aa475cc014b22e40819ed369d2bf0081","size":3669238},{"name":"kyoto-477bb4fdbf202b9bce.bin","digest":"477bb4fdbf202b9bce43362cf1568a01f604b9f7a545f5dbc3038b7f8ff41f7a","size":3519621},{"name":"kyoto-5d169045a2ce3a1a08.bin","digest":"5d169045a2ce3a1a083a2bb5feaf04df02308e09bd4baf85ebb7877a8a0c9285","size":3377285},{"name":"kyoto-ee093970b5e3356765.bin","digest":"ee093970b5e33567656bb92d3e84b8c895434387bcdddab653cda172b3be4249","size":3533718},{"name":"kyoto-f301e75afd655edfec.bin","digest":"f301e75afd655edfecf3827402ccaac207cd8ef4833ba1151fdbc9a777c28614","size":3066520},{"name":"kyoto-41de58f1bc1f960c08.bin","digest":"41de58f1bc1f960c08bcfb6e8cf0f2ee22582cf8d528075ad788e6e72e846bb7","size":184152}])</script><script type="text/plain" id="credits">京都大学模拟器 · 吉田的秋天 IV
+Yoshida · Kyoto campus simulator
+
+本项目是一款非官方单人游戏，与京都大学、寺社、交通机构和原作权利人无隶属或授权推广关系。地图为游玩而简化，包含经过压缩的道路和线路、近似的建筑以及虚构活动，不能代替导航、校务或营业信息。
+
+本文件说明游戏中不同作品和数据的出处。各项授权仅适用于相应的材料。仓库中的其他代码、角色设计和名称不因此获得统一的开源许可。公开版使用程序生成的器乐、环境声和音效，不含录屏、影视片段或对白音轨。
+
+角色与动画
+
+术师与术式为《咒术回战》的非官方同人演绎。原作 © 芥见下下／集英社，动画 © 芥見下々／集英社・呪術廻戦製作委員会。游戏中以代码搭建人物、服装、表情和姿势，实时渲染技能效果。第三方软件及素材的许可不涵盖这些原作角色和设定。
+
+Microsoft Rocketbox，© 2020 Microsoft，MIT
+https://github.com/microsoft/Microsoft-Rocketbox
+glTF 转换来自 Bassem Chagra 的 rocketbox-threejs v0.1.3，MIT
+https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.1.3
+选用模型经过网格、材质、骨骼、动作重定向和服装调整。人物、动作、简化网格和纹理数据包含在 src/studentData.js、src/studentMotion.js、src/crowdIndices.js 和 src/materialBank.js 中。
+
+地图与地形
+
+© OpenStreetMap contributors，Open Database License 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+根据 OpenStreetMap 数据提取、筛选并转换了道路、建筑位置与商家位置。相应的派生地理数据库按 ODbL 1.0 提供。游戏使用的地理数据与布局随源代码提供，包含 src/inari-gis.json、src/campusSurvey.json 中的道路、src/surround.js、src/campus.js、src/kiyo.js 与 src/inari.js 的相关数据。
+
+出典：国土地理院「地理院タイル（標高タイル DEM・DEM5A）」を加工して作成。
+https://maps.gsi.go.jp/development/ichiran.html
+https://maps.gsi.go.jp/help/use.html
+地形按游戏局部坐标采样、拼接和简化，部分山路、台阶和建筑衔接面经过调整。
+
+出典：国土交通省 Project PLATEAU「3D都市モデル（京都市）」2025 年度の建築物データを加工して作成。
+https://www.mlit.go.jp/plateau/
+https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets
+游戏使用自建的建筑外壳、周边街区和远景，将裁切后的建筑轮廓及高度与上述道路、地形数据结合，生成校园测绘数据、周边城市层与地表明暗。
+
+植被
+
+© 2009 Wildfire Games，0 A.D.，Creative Commons Attribution-ShareAlike 3.0
+http://www.wildfiregames.com/
+https://play0ad.com/
+https://github.com/0ad/0ad/tree/master/binaries/data/mods/public/art
+http://creativecommons.org/licenses/by-sa/3.0/
+杉树、槭树、栎树、蕨类、草和林下地表经网格重排、UV 调整、比例重设、图集生成与压缩。相关素材及修改物，包括 src/wild.js、src/inari-trees.json 及纹理包中的对应素材，均按 CC BY-SA 3.0 提供。
+
+纹理、环境与字体
+
+Poly Haven 及各素材作者，CC0
+https://polyhaven.com/license
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+天空光照由上述 HDRI 重新采样。地面、木材、石材、屋顶和墙面的颜色、法线与粗糙度数据由下列素材及 licenses/poly-haven.txt 中列出的素材加工而成。
+granite_wall stone_pavers sandy_gravel clean_asphalt grass_ground forest_ground_05 weathered_brown_planks japanese_camphor_bark white_plaster_02 brushed_concrete red_brick_03 roof_slates_02 japanese_stone_wall wood_floor_deck
+
+正门题字由 Yuji Boku 和 Bitter 字形生成，SIL Open Font License 1.1
+https://github.com/google/fonts/tree/main/ofl/yujiboku
+https://github.com/google/fonts/tree/main/ofl/bitter
+
+渲染与物理
+
+Three.js、three-mesh-bvh、Jolt Physics、fflate、meshoptimizer 使用 MIT 许可。Basis Universal 纹理解码器使用 Apache License 2.0。构建使用 esbuild，测试使用 Playwright。源码树中的 licenses 目录保留对应许可与声明，构建也将其汇入「素材来源与许可.txt」和游戏 HTML。
+https://github.com/mrdoob/three.js
+https://github.com/gkjohnson/three-mesh-bvh
+https://github.com/jrouwe/JoltPhysics
+https://github.com/jrouwe/JoltPhysics.js
+https://github.com/101arrowz/fflate
+https://github.com/zeux/meshoptimizer
+https://github.com/BinomialLLC/basis_universal
+https://developers.openai.com/blog/building-afterlight-with-astra
+
+实景与校史参考
+
+京都大学吉田校区
+https://www.kyoto-u.ac.jp/ja/access/campus/yoshida/map6r-y
+https://www.kyoto-u.ac.jp/ja/about/facilities/kyoto-u-photo/clocktower-photo
+https://www.kyoto-u.ac.jp/ja/about/facilities/campus/clocktower/visitor/facility
+https://www.kyoto-u.ac.jp/sites/default/files/embed/jaaccessdownlodemapdocuments2014pictorial-j-main.pdf
+https://www.kyoto-u.ac.jp/ja/about/facilities/fukuri-after/after/fa-gym/yoshida
+https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/map/floormap_kumainlib.pdf
+清水寺与清水坂
+https://www.kiyomizudera.or.jp/map/
+https://www.kiyomizudera.or.jp/history.php
+https://kunishitei.bunka.go.jp/bsys/maindetails/102/1729
+https://www.oboco.jp/
+https://8284.co.jp/shop/kiyomizuzaka.html
+https://kiyomizu-haneikai.com/shop/shop-02/
+伏见稻荷大社与门前町
+https://inari.jp/trip/map01/
+https://inari.jp/trip/map02/
+https://nezameya.com/
+https://www.inariya-kyoto.com/about/
+https://vortexgaming.io/postdetail/399732
+京都市交通局
+https://www2.city.kyoto.lg.jp/kotsu/busdia25/m/45330004.shtm
+https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/tika/travel_time.html
+Google Earth 和街景用于目视检查地势与布局，游戏没有打包其照片、地图影像或实景模型。
+
+
+licenses/basis-universal.txt
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+licenses/bitter-OFL.txt
+
+Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+with Reserved Font Name "Bitter Pro".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+licenses/esbuild.txt
+
+MIT License
+
+Copyright (c) 2020 Evan Wallace
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+licenses/fflate.txt
+
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+licenses/jolt-physics.txt
+
+MIT License
+
+Copyright (c) 2022-2024 Jorrit Rouwe
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+licenses/meshoptimizer.txt
+
+MIT License
+
+Copyright (c) 2016-2024 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+licenses/playwright-core.txt
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Portions Copyright (c) Microsoft Corporation.
+   Portions Copyright 2017 Google Inc.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+licenses/playwright-notice.txt
+
+Playwright
+Copyright (c) Microsoft Corporation
+
+This software contains code derived from the Puppeteer project (https://github.com/puppeteer/puppeteer),
+available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
+
+
+licenses/playwright-third-party.txt
+
+microsoft/playwright-core
+
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+This package bundles third-party software inside individual files under
+`lib/`. Each bundled output has a sidecar `<bundle>.js.LICENSE` file next
+to it listing every npm package whose source was inlined into that
+bundle, together with the full license text for each.
+
+For example:
+- lib/utilsBundle.js.LICENSE
+
+This project incorporates components from the projects listed below. The original copyright notices and the licenses under which Microsoft received such components are set forth below. Microsoft reserves all rights not expressly granted herein, whether by implication, estoppel or otherwise.
+
+
+licenses/poly-haven.txt
+
+校园立面新材质 / Kyoto main campus surface library
+Based on CC0 scans by Poly Haven contributors. https://polyhaven.com/license
+https://polyhaven.com/a/rectangular_facade_tiles_02
+https://polyhaven.com/a/granite_tile_03
+https://polyhaven.com/a/granite_tile_04
+https://polyhaven.com/a/granular_concrete
+https://polyhaven.com/a/brick_wall_11
+https://polyhaven.com/a/concrete_wall_006
+https://polyhaven.com/a/concrete_wall_007
+https://polyhaven.com/a/concrete_wall_008
+https://polyhaven.com/a/granite_wall
+https://polyhaven.com/a/stone_wall_03
+https://polyhaven.com/a/concrete_floor_02
+Offline adaptation, custom shader and channel packing for src/surfaces.js and src/cladding.js.
+Cast lettering outlines generated from Yuji Boku by the Yuji Project Authors (Kinuta Font Factory), and Bitter by the Bitter Project authors. Both fonts are used under the SIL Open Font License.
+https://github.com/google/fonts/tree/main/ofl/yujiboku
+https://github.com/google/fonts/tree/main/ofl/bitter
+KTX2 transcoder from Three.js, Basis Universal, Copyright Binomial LLC (Apache-2.0).
+https://github.com/BinomialLLC/basis_universal
+
+
+licenses/rocketbox-threejs.txt
+
+MIT License
+
+Copyright (c) 2026 bassem chagra
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+licenses/rocketbox.txt
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+licenses/three-mesh-bvh.txt
+
+MIT License
+
+Copyright (c) 2018 Garrett Johnson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+licenses/three.txt
+
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+licenses/wildfire-games.txt
+
+The files in this directory are Copyright (C) 2009 Wildfire Games.
+
+These files are licensed under the Creative Commons Attribution-Share Alike 3.0
+(CC-by-sa) license, available at http://creativecommons.org/licenses/by-sa/3.0/
+
+Briefly, this means:
+
+* You may use, modify and distribute these files, for commercial and
+  non-commercial purposes.
+
+* If you distribute one of these files, you must include attribution (e.g.
+  in the credits screen of a game or a video, or in a text file accompanying
+  the files). The attribution must include:
+  * A link to http://creativecommons.org/licenses/by-sa/3.0/
+  * The name "Wildfire Games" as the original author
+  * A link to http://www.wildfiregames.com/
+
+* If you distribute one of these files, you must release it (and any
+  modifications you have made to it) under the CC-by-sa license.
+
+Some of the files in the "textures/" directory are derived from materials provided by CGTextures (http://www.cgtextures.com/). The original materials are the property of CGTextures or its contributors. Special permission has been granted by CGTextures to distribute these derived textures as CC-BY-SA. (This has no effect on the standard licensing of CGTextures materials, or on any other work derived from them.)
+
+All CGTextures materials have been altered from their original form. To access original super-high resolution CGTextures materials, please visit http://www.cgtextures.com/ .
+
+licenses/yuji-boku-OFL.txt
+
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</script></body></html>
