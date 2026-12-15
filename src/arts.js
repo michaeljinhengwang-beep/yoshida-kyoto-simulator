@@ -128,10 +128,10 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
   strike(i,yaw,pitch)
  }
  function tick(dt){
-  clock+=dt;elapsed+=dt
+  clock+=dt;elapsed+=dt;audio.retry()
   for(let j=0;j<3;j++)cd[j]=max(0,cd[j]-dt)
   if(stage){
-   since+=dt
+   since=audio.align(since+dt,length)
    if(sequence&&!charging&&since>=length)reveal()
    stage.update(since)
    if(show)audio.sync(since)
@@ -139,7 +139,7 @@ export function battle({scene,strikeLight,physics,crowd,focus,camera,player,P,pr
   fx.run(dt)
   if(shot){
     const q=shot
-    q.t+=dt
+    q.t=audio.align(q.t+dt,q.cut,true)
     if(charging&&q.t>=q.cut)reveal()
     audio.cast(q.t,q.name)
     if(!charging){

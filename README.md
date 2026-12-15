@@ -65,6 +65,6 @@ npm run build
 
 ## 来源与许可
 
-非官方同人项目，与京都大学、寺社、交通机构或原作方无隶属关系。公开构建使用合成音效与音乐。素材与第三方软件各自的署名、许可和范围见 [CREDITS.txt](CREDITS.txt) 与 [licenses](licenses/)。角色与原作设定的权利归原权利人所有。
+非官方同人项目，与京都大学、寺社、交通机构或原作方无隶属关系。五条悟和伏黑惠的术式与领域含日语短台词，和程序合成的音乐、音效一起播放。按 Esc 或点暂停可开关「术式声音」。素材与第三方软件各自的署名、许可和范围见 [CREDITS.txt](CREDITS.txt) 与 [licenses](licenses/)。角色与原作设定的权利归原权利人所有。
 
 地理数据 © OpenStreetMap contributors，按 ODbL 1.0 提供。另使用国土地理院高程数据和国土交通省 Project PLATEAU 的京都市数据。部分植被素材来自 Wildfire Games 的 0 A.D.，采用 CC BY-SA 3.0。

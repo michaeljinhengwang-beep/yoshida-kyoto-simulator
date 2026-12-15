@@ -604,8 +604,8 @@ function pause(){
  para(mobile?(ride?'点视角切换车内外，点到站直接抵达。':'左侧摇杆轻推走路，推到底奔跑。右侧滑动转向，双指缩放。点左上角小地图换景区，走近店铺或景点可直接互动。'):ride?'按 V 看向车内或车外，按回车直接抵达选定的车站。':'鼠标拖动或方向键转动镜头，滚轮缩放。WASD 步行，Shift 奔跑，空格跳跃。E 互动，V 切换第一人称，按住 Q 看正面，H 隐藏界面。在千本鸟居入口按 R 可沿右侧参道漫步，抵达奥社后再按 R 返回。')
  const r=line();button(r,'继续',close,'go',true)
  if(combat)button(r,'术式声音　'+(combat.muted?'关':'开'),()=>{combat.mute();pause()})
- if(combat?.cinematic)button(r,'跳过演出',()=>{close();combat.press('Space',yaw)})
- if(combat?.inDomain)button(r,'解除领域',()=>{close();combat.press('G',yaw)})
+ if(combat?.cinematic)button(r,'跳过演出',()=>{combat.press('Space',yaw);close()})
+ if(combat?.inDomain)button(r,'解除领域',()=>{combat.press('G',yaw);close()})
  if(!ride&&!combat?.inDomain&&!combat?.cinematic){
   if(flight&&mobile)button(r,'返回起飞点',()=>{close();press('KeyZ')})
   if(mobile){button(r,'步行地图',atlas);button(r,'乘车',()=>board());button(r,'切换角色',switcher);button(r,'旅印',journal);button(r,'行囊',bag)}else{
@@ -708,8 +708,9 @@ addEventListener('keyup',e=>{keys.delete(e.code);practice?.key(e.code,false)})
 addEventListener('blur',()=>{keys.clear();practice?.key('Space',false)})
 addEventListener('focus',idle)
 document.addEventListener('visibilitychange',()=>combat?.pause(!!mode||document.hidden))
-addEventListener('pointerdown',()=>combat?.wake(),{passive:true})
-addEventListener('keydown',()=>combat?.wake())
+function unlockSound(){if(!document.hidden)combat?.wake()}
+for(const type of ['pointerdown','pointerup','touchend','click','keydown','pageshow'])
+ addEventListener(type,unlockSound,{capture:true,passive:true})
 if(mobile){
  pad=touchControls({canvas,hud,press,idle,
   blocked:()=>!!(busy||practice||mode||ride||combat?.cinematic),
