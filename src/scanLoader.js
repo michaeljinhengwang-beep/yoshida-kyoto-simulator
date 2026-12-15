@@ -2,9 +2,21 @@ import * as T from 'three'
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js'
 import table from './surfaces.js'
 import {mountMaps,scanInfo} from './cladding.js'
+import {mobile} from './platform.js'
 
 const originals=new Map()
 let maxWidth=2048
+// Online mobile builds have already dropped large mips. Apply absolute
+// limits so the offline bundle on a phone lands on the very same levels.
+export function limitMips(map,limit){
+ const levels=map.mipmaps
+ let skip=0
+ while(skip<levels.length-1&&Math.max(levels[skip].width,levels[skip].height)>limit)skip++
+ if(!skip)return
+ map.mipmaps=levels.slice(skip)
+ map.image.width=levels[skip].width
+ map.image.height=levels[skip].height
+}
 export function setSurfaceSize(lean){
  if(!originals.size)return
  let limit=Math.min(maxWidth,lean?1024:2048)
@@ -44,7 +56,7 @@ export function createDecoder(renderer,count=2){
   return mapped
  })
  const loader=new KTX2Loader(manager)
- loader.detectSupport(renderer).setWorkerLimit(count)
+ loader.detectSupport(renderer).setWorkerLimit(mobile?1:count)
  return (sharedDecoder=loader)
 }
 export async function scanLoader(renderer,profile){
@@ -52,7 +64,7 @@ export async function scanLoader(renderer,profile){
  const loader=createDecoder(renderer,profile===2?1:3)
  const gl=renderer.getContext()
  const hwCompression=!!(gl.getExtension('EXT_texture_compression_bptc')||gl.getExtension('WEBGL_compressed_texture_astc')||gl.getExtension('WEBGL_compressed_texture_s3tc'))
- maxWidth=Math.min(renderer.capabilities.maxTextureSize,hwCompression?2048:1024)
+ maxWidth=Math.min(renderer.capabilities.maxTextureSize,hwCompression&&!mobile?2048:1024)
  const limit=Math.min(maxWidth,profile===2?1024:2048)
  const bank={},files=['glaze','relief','stonegrain','stonegrainR','rib','ribR','sabi','sabiR']
  try{
@@ -60,17 +72,12 @@ export async function scanLoader(renderer,profile){
   for(const key of files){
    const bytesOf=bytes(table[key])
    const map=await new Promise((resolve,reject)=>loader.parse(bytesOf.buffer,resolve,reject))
-   originals.set(key,{map,mips:map.mipmaps})
-   let skip=0
-   while(map.mipmaps[skip]?.width>limit&&skip<map.mipmaps.length-1)skip++
-   if(skip>0){
-    map.mipmaps=map.mipmaps.slice(skip)
-    map.image.width=map.mipmaps[0].width
-    map.image.height=map.mipmaps[0].height
-   }
+   const mips=map.mipmaps
+   limitMips(map,limit)
+   originals.set(key,{map,mips:mobile?map.mipmaps:mips})
    map.name='京都 / '+key
    map.wrapS=map.wrapT=T.RepeatWrapping
-   map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),profile===2?4:8)
+   map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile?2:profile===2?4:8)
    map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
    map.colorSpace=key==='glaze'||key==='stonegrain'||key==='rib'?T.SRGBColorSpace:T.NoColorSpace
    map.needsUpdate=true

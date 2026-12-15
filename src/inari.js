@@ -1,6 +1,7 @@
 // 伏見稲荷大社 and the walk around Inariyama. All distances in local metres.
 // OSM contributors (ODbL) and modified GSI DEM5A. See CREDITS.txt for sources.
 import * as T from 'three'
+import {mobile} from './platform.js'
 import field from './inari-gis.json'
 import treeline from './inari-trees.json'
 import {surface,shopFloor,network,streetViews,street,lotHeight} from './inariStreet.js'
@@ -391,8 +392,10 @@ function land(c,env){
 // Cylindrical UVs wrap every shaft, including the reverse donor inscription.
 // Entries are fictional short dedication formulas, not copies of individual signs.
 function pillarMap(rnd){
- const cv=document.createElement('canvas');cv.width=3072;cv.height=896
+ const scale=mobile?.5:1
+ const cv=document.createElement('canvas');cv.width=3072*scale;cv.height=896*scale
  const p=cv.getContext('2d')
+ p.scale(scale,scale)
  for(let row=0;row<4;row++){
  p.save();p.translate(row*768,0);p.scale(.5,.875)
  for(let j=0;j<3;j++){

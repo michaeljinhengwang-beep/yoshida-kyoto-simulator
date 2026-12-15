@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {wardrobeTextures} from './wardrobeTextures.js'
+import {wardrobeTextures,compactWardrobe} from './wardrobeTextures.js'
+import {mobile} from './platform.js'
 import crowd from './crowdIndices.js'
 import {buildHero,motionLayer} from './hero.js'
 import { campusKit } from './studentGear.js'
@@ -12,6 +13,7 @@ import { actors, motion, credits } from './studentData.js'
 // The skin and animation clips come from Microsoft Rocketbox. Preserve the
 // license text on the template and every in-game copy even in minified builds.
 function decode(data){
+  if(mobile&&Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer
   const str=atob(data), result=new Uint8Array(str.length)
   for(let i=0;i<str.length;i++)result[i]=str.charCodeAt(i)
   return result.buffer
@@ -54,9 +56,7 @@ function ranges(name,o){
 export async function makeStudent(){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const load=data=>loader.parseAsync(decode(data),'')
-  const [rigs,people]=await Promise.all([
-    Promise.all(motion.map(load)).then(list=>list.map(bindClips)),
-    Promise.all(actors.map(async ([name,source])=>{
+  async function loadActor([name,source],id){
       const {scene}=await load(source)
       scene.userData.attribution=credits
       scene.name=name
@@ -67,10 +67,20 @@ export async function makeStudent(){
         ranges(name,obj)
         obj.boundingSphere=new T.Sphere(new T.Vector3(0,.91,0),1.32)
         let mat=obj.material
-        if(mat.map)mat.map.anisotropy=4
+        if(mat.map)mat.map.anisotropy=mobile?2:4
       })
+      if(mobile)await compactWardrobe(scene,id)
       return scene
-    }))
+  }
+  async function loadCast(){
+    if(!mobile)return Promise.all(actors.map(loadActor))
+    const list=[]
+    for(let i=0;i<actors.length;i++)list.push(await loadActor(actors[i],i))
+    return list
+  }
+  const [rigs,people]=await Promise.all([
+    Promise.all(motion.map(load)).then(list=>list.map(bindClips)),
+    loadCast()
   ])
   const heroes=[],costumes=await wardrobeTextures(people)
   spawn.costumes=costumes

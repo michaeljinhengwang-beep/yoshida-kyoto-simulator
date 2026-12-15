@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {courtPhysics,loadCourt,step,ballRadius,hoopY} from './ballPhysics.js'
 import {shootingPose} from './shooter.js'
+import {mobile} from './platform.js'
 const {PI,abs,sin,cos,max,min,hypot,atan2}=Math
 const {clamp,smoothstep:smooth}=T.MathUtils
 const stations=[
@@ -48,6 +49,68 @@ export function shotPath(u,v,hoop){
  return {right,forward,theta,d,seconds,ideal:.475+.026*d,margin:.061*4.7/d}
 }
 export {loadCourt}
+// The court owns its input while the normal movement controls are hidden.
+// Each thumb can be lifted independently. A cancelled drag never counts as a shot.
+function courtPad(ui,nudge,charge,cancel,leave){
+ ui.dataset.touch=''
+ ui.insertAdjacentHTML('beforeend',`
+   <button type="button" class="leave" aria-label="离开投篮训练">离场</button>
+   <div class="steer" role="group" aria-label="瞄准">
+    <button type="button" data-aim="-1" aria-label="向左瞄准"></button>
+    <button type="button" data-aim="1" aria-label="向右瞄准"></button>
+   </div>
+   <button type="button" class="throw" aria-label="按住蓄力，在绿色区间松手投篮"><span>投篮</span><small>按住蓄力</small></button>`)
+ const fire=ui.querySelector('.throw'),arrows=[...ui.querySelectorAll('[data-aim]')]
+ const held=new Map()
+ function lift(button,aborted){
+  if(!held.has(button))return
+  held.delete(button)
+  button.classList.remove('pressed')
+  if(button===fire){
+   if(aborted)cancel()
+   else charge(false)
+  }
+ }
+ function reset(){
+  for(const button of held.keys())lift(button,true)
+ }
+ for(const button of [...arrows,fire]){
+  button.onpointerdown=e=>{
+   if(e.button!==0||held.has(button)||ui.classList.contains('shoot'))return
+   e.preventDefault()
+   if(e.isTrusted)button.setPointerCapture(e.pointerId)
+   held.set(button,{id:e.pointerId,age:0})
+   button.classList.add('pressed')
+   if(button===fire)charge(true)
+   else nudge(Number(button.dataset.aim)*.035)
+  }
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+   if(held.get(button)?.id===e.pointerId)lift(button,e.type!=='pointerup')
+  }
+ }
+ ui.querySelector('.leave').onclick=leave
+ ui.oncontextmenu=e=>e.preventDefault()
+ const hide=()=>{if(document.hidden)reset()}
+ window.addEventListener('blur',reset,true)
+ document.addEventListener('visibilitychange',hide)
+ return {
+  tick(dt){
+   for(const button of arrows){
+    const touch=held.get(button)
+    if(!touch)continue
+    touch.age+=dt
+    if(touch.age>.15)nudge(Number(button.dataset.aim)*.414*min(dt,touch.age-.15))
+   }
+  },
+  get firing(){return held.has(fire)},
+  reset,
+  dispose(){
+   reset()
+   window.removeEventListener('blur',reset,true)
+   document.removeEventListener('visibilitychange',hide)
+  }
+ }
+}
 export function training({J,sports,scene,player,P,camera,contact,keys,finish,sound}){
  const solver=courtPhysics(J,sports.hoop)
  const pose=shootingPose(player)
@@ -74,7 +137,14 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
  let stance,center,power=0,direction=1,aim=0,age=-1,settle=0,rest=0,elapsed=0,scored=false,hit=false,active=true,thrown=false
  let phase='ready',count=0,error=0,noises=0,landing=0
  const results=[]
- camera.fov=47;camera.updateProjectionMatrix()
+ const pad=mobile?courtPad(ui,
+   step=>{aim=clamp(aim+step,-.937,.937)},
+   down=>key('Space',down),
+   ()=>{
+    if(phase!=='charge')return
+    phase='ready';power=0;direction=1;slider.style.left='0%';ui.classList.remove('green')
+   },()=>end(false)):null
+ camera.fov=mobile?54:47;camera.updateProjectionMatrix()
  scene.add(ball)
  player.root.visible=true
  function message(t){if(hint.textContent!==t)hint.textContent=t}
@@ -100,15 +170,16 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
   ui.className=''
   slider.style.left='0%'
   aimMark.hidden=false
-  message(index?'左右移动准星，对准篮筐':'对准篮圈，按住空格蓄力')
+  message(index?'左右移动准星，对准篮筐':mobile?'按住投篮，绿区松手':'对准篮圈，按住空格蓄力')
   sound?.('catch',.55)
  }
  function key(k,down){
    if(k==='Escape'&&down){end(false);return}
-   if(k!=='Space')return
+   if(k!=='Space'||!down&&pad?.firing)return
    if(down&&phase==='ready'){phase='charge';power=0;direction=1}
    else if(!down&&phase==='charge'){
     phase='shot';age=0;elapsed=0;ui.className='shoot';aimMark.hidden=true
+    pad?.reset()
     error=power-stance.ideal
     message(abs(error)<stance.margin?'出手平稳':error>0?'出手稍重':'出手稍轻')
    }
@@ -169,6 +240,7 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
  function tick(dt,clock){
   settle=min(1,settle+dt*5.1)
   if(phase==='ready'||phase==='charge'){
+   pad?.tick(dt)
    const lateral=+keys.has('KeyD')-keys.has('KeyA')+ +keys.has('ArrowRight')-keys.has('ArrowLeft')
    aim=clamp(aim+lateral*dt*(keys.has('ShiftLeft')?.321:.593),-.937,.937)
    if(phase==='charge'){
@@ -176,8 +248,11 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
     if(power>=1){direction=-1;power=max(.9,2-power)}
     if(power<0){direction=1;power=-power}
     slider.style.left=(power*100).toFixed(2)+'%'
-    message(abs(power-stance.ideal)<=stance.margin?'松手投篮':'蓄力中')
-   }else message(abs(aim)<.068?'按住空格，绿区松开':'用 A / D 将准星移到篮圈')
+    const green=abs(power-stance.ideal)<=stance.margin
+    if(pad)ui.classList.toggle('green',green)
+    message(green?'松手投篮':mobile?'进入绿区时松手':'蓄力中')
+   }else if(pad)message(abs(aim)<.068?'按住投篮，绿区松手':aim<0?'向右微调准星 →':'← 向左微调准星')
+   else message(abs(aim)<.068?'按住空格，绿区松开':'用 A / D 将准星移到篮圈')
   }else age+=dt
   const actorBall=pose.animate(dt,clock,stand,max(0,min(1,power*2.763)),settle,thrown?age:min(.187,age))
   if(!thrown){
@@ -187,7 +262,10 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
   }else simulation(dt)
   sports.ball.copy(ball.position)
   const lift=thrown?clamp(pos.y-3,0,2)*.28:0
-  camera.position.copy(stand).addScaledVector(forward,-3.287).addScaledVector(side,1.371)
+  // Reduce the shoulder offset on narrow displays to keep both the player
+  // and the entire aiming range in frame, including after rotating a phone.
+  camera.position.copy(stand).addScaledVector(forward,mobile?-3.705:-3.287)
+    .addScaledVector(side,mobile?min(1.371,1.04*camera.aspect):1.371)
   camera.position.y+=1.82+.09*lift
   look.copy(focus).addScaledVector(side,-.17)
   look.y-=1.324-lift
@@ -195,7 +273,7 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
   if(!thrown){
    const q=look.copy(focus).addScaledVector(side,aim).project(camera)
    aimMark.style.left=(50+q.x*50)+'%';aimMark.style.top=(50-q.y*50)+'%'
-   const diameter=max(29,innerHeight*.574/(stance.d+3.24))
+   const diameter=mobile?max(23,innerHeight*.497/(stance.d+3.705)):max(29,innerHeight*.574/(stance.d+3.24))
    aimMark.style.width=diameter+'px';aimMark.style.height=diameter+'px'
    aimMark.classList.toggle('okay',abs(aim)<.07)
   }
@@ -206,7 +284,7 @@ export function training({J,sports,scene,player,P,camera,contact,keys,finish,sou
  }
  function cleanup(){
   if(!active)return
-  active=false;pose.restore()
+  active=false;pad?.dispose();pose.restore()
   if(kit){kit.geometry.dispose();kit.geometry=pack}
   solver.dispose()
   scene.remove(ball);ball.material.dispose();ball.geometry.dispose()

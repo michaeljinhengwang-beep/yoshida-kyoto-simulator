@@ -17,3 +17,79 @@
 #drill .tip{font-size:13px;letter-spacing:.04em;text-shadow:0 1px 5px #000;padding:9px 17px;background:#13242bd1;border-radius:5px}#drill kbd{text-shadow:none;margin:1px 2px}
 #drill.shoot .tip,#drill.shoot .range{opacity:.47}
 #drill.success .hint{color:#adf9bb}
+
+/* The touch court uses the same score and power meter as keyboard play. */
+#drill[data-touch]{
+ --pad-x:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --pad-top:calc(10px + env(safe-area-inset-top));
+ --pad-bottom:calc(14px + env(safe-area-inset-bottom));
+ --pad-size:clamp(48px,13vw,62px);
+ --ink:#10272de8;
+ z-index:5;pointer-events:auto;touch-action:none;
+ -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ -webkit-user-select:none;user-select:none;
+}
+#drill[data-touch] .tip,#drill[data-touch] section small,#drill[data-touch] .hoop[hidden]{display:none}
+#drill[data-touch] section,#drill[data-touch] aside{
+ top:var(--pad-top);padding:8px 10px;border-radius:9px;
+ background:var(--ink);box-shadow:0 2px 12px #08202040
+}
+#drill[data-touch] section{left:var(--pad-x);border-left-width:3px}
+#drill[data-touch] strong{font:600 14px/1.3 system-ui,sans-serif;letter-spacing:0;margin:0 0 5px;white-space:nowrap}
+#drill[data-touch] .scoreline{gap:5px}
+#drill[data-touch] .scoreline i{width:18px;height:18px;font:600 11px/16px system-ui}
+#drill[data-touch] aside{right:calc(var(--pad-x) + 65px);min-width:0}
+#drill[data-touch] aside small{font-size:10px;letter-spacing:.1px;line-height:1.3}
+#drill[data-touch] aside b{font-size:22px}
+#drill[data-touch] button{
+ display:grid;place-items:center;align-content:center;padding:0;pointer-events:auto;
+ min-height:44px;touch-action:none;border-radius:12px;box-shadow:0 3px 14px #00121742;
+ background:var(--ink);border:1px solid #faf1dc61;color:#fff6e0;
+ font:600 14px system-ui,sans-serif;text-align:center;transition:background .09s
+}
+#drill[data-touch] .leave{position:absolute;right:var(--pad-x);top:var(--pad-top);width:57px}
+#drill[data-touch] .steer,#drill[data-touch] .throw{position:absolute;bottom:var(--pad-bottom)}
+#drill[data-touch] .steer{left:var(--pad-x);display:flex;gap:8px}
+#drill[data-touch] .steer button{width:var(--pad-size);height:var(--pad-size)}
+#drill[data-touch] .steer button::before{
+ content:"";width:12px;height:12px;border-left:3px solid;border-bottom:3px solid;
+ transform:translateX(3px) rotate(45deg);border-radius:2px
+}
+#drill[data-touch] .steer [data-aim="1"]::before{transform:translateX(-3px) rotate(225deg)}
+#drill[data-touch] .steer .pressed,#drill[data-touch] .leave:active{background:#29756a}
+#drill[data-touch] .throw{
+ right:var(--pad-x);min-width:84px;width:calc(1.8 * var(--pad-size));height:calc(var(--pad-size) + 12px);
+ font-size:19px;line-height:1.15;background:#f6cc8d;color:#132c31;border-color:#ffe5b0;
+ border-radius:32px;gap:3px
+}
+#drill[data-touch] .throw small{font-size:11px;letter-spacing:1px;color:inherit}
+#drill[data-touch] .throw.pressed{background:#edb36a;box-shadow:0 0 0 4px #ffe3b97d}
+#drill[data-touch].green .throw{background:#96f1b5;box-shadow:0 0 0 4px #abfac295}
+#drill[data-touch].green .hint{background:#185847;color:#b5ffd2}
+#drill[data-touch].shoot :is(.steer,.throw){opacity:.52}
+#drill[data-touch] .release{
+ left:0;bottom:calc(var(--pad-bottom) + var(--pad-size) + 32px);
+ gap:10px;pointer-events:none
+}
+#drill[data-touch] .hint{padding:6px 10px;font:600 14px/1.3 system-ui,sans-serif;text-align:center}
+#drill[data-touch] .range{width:min(77vw,396px);height:14px;border-radius:4px}
+#drill[data-touch] .range em{height:22px;top:-4px}
+#drill[data-touch] .hoop{border-width:2px;border-color:#ffb56d;box-shadow:0 0 0 1px #17282894}
+#drill[data-touch] .hoop.okay{border-color:#87f5aa}
+@media (orientation:landscape) and (min-width:521px){
+ #drill[data-touch]{--pad-size:clamp(48px,13vh,62px)}
+ #drill[data-touch] .release{
+  bottom:calc(var(--pad-bottom) + 5px);left:50%;transform:translateX(-50%);
+  width:min(42vw,410px,calc(100% - 4 * var(--pad-size) - 2 * var(--pad-x) - 42px))
+ }
+ #drill[data-touch] .range{width:100%}
+ #drill[data-touch] .hint{font-size:13px}
+}
+@media (max-width:345px),(max-height:345px){
+ #drill[data-touch]{--pad-top:calc(6px + env(safe-area-inset-top));--pad-bottom:calc(8px + env(safe-area-inset-bottom))}
+ #drill[data-touch] section,#drill[data-touch] aside{padding:6px 8px}
+ #drill[data-touch] strong{font-size:12px}
+ #drill[data-touch] .scoreline i{width:16px;height:16px;font-size:10px;line-height:14px}
+ #drill[data-touch] aside b{font-size:19px}
+ #drill[data-touch] .throw{font-size:17px}
+}

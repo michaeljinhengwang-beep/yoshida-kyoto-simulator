@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {mobile} from './platform.js'
 // Portraits are generated once, from the same skinned meshes used for gameplay.
 const cards=[]
 export function portrait(renderer,spawn,i){
  if(cards[i])return cards[i].cloneNode()
- const W=488,H=298,target=new T.WebGLRenderTarget(W,H,{samples:4})
+ const W=488,H=298,target=new T.WebGLRenderTarget(W,H,{samples:mobile?0:4})
  target.texture.colorSpace=T.SRGBColorSpace
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(23,W/H,.08,6)
  const actor=spawn(i+10),model=actor.root

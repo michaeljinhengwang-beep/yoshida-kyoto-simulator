@@ -1,3 +1,5 @@
+import {mobile} from './platform.js'
+import {touchControls} from './touch.js'
 import {scanLoader} from './scanLoader.js'
 import {scanInfo} from './cladding.js'
 import {training,loadCourt} from './practice.js'
@@ -43,9 +45,21 @@ let practice=null
 let trail=null,forced=false,armLength=Infinity,closeUp=false
 let world,c,idx=0,spawn,player,cast=[],clock=558,time=0,last=0,mode='',ride=null,transit=null,over=false,nearest=null,goal=null
 let yaw=0,pitch=0,heading=0,zoom=3.7,first=false,ground=0,vy=0,air=false,vx=0,vz=0,elevation=0,boom=3.7,profile=0,hold=0
-let lastInput=performance.now(),busy=true,limit=0,dirty=true,shadowTick=-1,notify=0,stamp=new Set(),arrived=null,manual=null
-try{const s=JSON.parse(localStorage.getItem('yoshida.1')||'{}');graphicsDetail=s.graphicsDetail||{};if(Number.isFinite(s.wallet))wallet=s.wallet;inventory=s.inventory||{};stamp=new Set(s.stamps||[]);profile=[0,1,10,11,12].includes(s.profile)?s.profile:0;choice=[-1,0,1,2].includes(s.graphics)?s.graphics:s.shading===false?2:-1;limit=s.limit===30?30:s.fixedFps&&s.limit===60?60:0}catch{}
+let lastInput=performance.now(),busy=true,limit=mobile?30:0,dirty=true,shadowTick=-1,notify=0,stamp=new Set(),arrived=null,manual=null
+try{const s=JSON.parse(localStorage.getItem('yoshida.1')||'{}');graphicsDetail=s.graphicsDetail||{};if(Number.isFinite(s.wallet))wallet=s.wallet;inventory=s.inventory||{};stamp=new Set(s.stamps||[]);profile=[0,1,10,11,12].includes(s.profile)?s.profile:0;choice=[-1,0,1,2].includes(s.graphics)?s.graphics:s.shading===false?2:-1;limit=s.limit===30?30:s.fixedFps&&s.limit===60?60:mobile?30:0}catch{}
 function save(){try{localStorage.setItem('yoshida.1',JSON.stringify({wallet,inventory,profile,stamps:[...stamp],limit,fixedFps:true,graphics:preset.option,graphicsDetail:preset.changes,shading:preset.tier!==2}))}catch{}}
+let pad=null,boxed=false,lost=false
+function mobileError(message){
+ busy=true;pad?.reset();keys.clear();combat?.pause(true)
+ $('#loading').hidden=false
+ $('#status').textContent=message
+ let b=$('#again')||$('#refreshGame')
+ if(!b){b=document.createElement('button');b.id='refreshGame';$('#loading').appendChild(b)}
+ b.hidden=false;b.textContent='重新加载';b.onclick=()=>location.reload()
+}
+if(mobile)canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();lost=true;mobileError('图形连接已中断，关闭其他页面后重试')
+})
 const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'default'})
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.107,36000),sun=new T.DirectionalLight(0xffebcd,2.55),ambient=new T.HemisphereLight(0xe3f2ff,0xcab39b,1.72)
@@ -64,8 +78,12 @@ scene.fog=new T.FogExp2(0xd5e0e1,.0042);scene.background=scene.fog.color
 const sky=makeSky();scene.add(sky)
 const contact=new T.Mesh(new T.PlaneGeometry(1.08,.77),shadowMaterial());contact.rotation.x=-PI/2;scene.add(contact)
 function resize(){
- const w=innerWidth,h=innerHeight,r=min(window.devicePixelRatio||1,preset.active.width/w,preset.active.height/h)
- camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(Math.round(w*r),Math.round(h*r),false);dirty=true
+ const w=max(1,innerWidth),h=max(1,boxed?Math.round(w*.71):innerHeight)
+ const a=preset.active,swap=mobile&&h>w
+ const r=min(window.devicePixelRatio||1,(swap?a.height:a.width)/w,(swap?a.width:a.height)/h)
+ camera.aspect=w/h;camera.updateProjectionMatrix()
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r))renderer.setSize(Math.round(w*r),Math.round(h*r),false)
+ dirty=true
 }
 function displayChange(){
  reliefQuality.value=preset.active.relief
@@ -84,7 +102,11 @@ function displayChange(){
  light();resize();idle()
 }
 function setGraphics(n){preset.set(n);displayChange();save()}
-addEventListener('resize',resize);resize()
+function fitView(){
+ const box=!!(mobile&&combat?.cinematic&&innerWidth<innerHeight*.95)
+ if(boxed!==box){boxed=box;canvas.classList.toggle('wide-cut',box);resize()}
+}
+addEventListener('resize',()=>{if(mobile){pad?.reset();fitView()}resize()});resize()
 function text(q,msg){const e=$(q);if(e.textContent!==msg)e.textContent=msg}
 function toast(msg,ms=2950){text('#note',msg);$('#note').hidden=false;clearTimeout(notify);notify=setTimeout(()=>$('#note').hidden=true,ms)}
 function smoothEvening(clock){return min(1,max(0,(clock-824)/257))}
@@ -134,6 +156,7 @@ function person(v,x,y,z,a,sit=false){
  p.update(.5,{seated:sit,time});cast.push(p);scene.add(p.root);clearDaylight?.actor?.(p.root);return p
 }
 function go(x,z,a,p=0){
+ pad?.reset()
  combat?.reset();trail=null;flight=landing=false;launch=null;if(forced)first=forced=false
  const valid=(x,z)=>!c.solid(x,z,.225)&&(world.walkable?.(x,z)??true)&&!physics.hit(x,world.height(x,z),z,headroom())&&!occupied(x,world.height(x,z),z,true)
  if(!valid(x,z))outer:for(let r=.22;r<5;r+=.22)for(let j=0;j<24;j++){const X=x+r*cos(j*PI/12),Z=z+r*sin(j*PI/12);if(valid(X,Z)){x=X;z=Z;break outer}}
@@ -187,14 +210,14 @@ function takeoff(){
  if(!flight){
   if(physics.hit(P.x,P.y+.25,P.z,headroom(),.223,.1)){toast('上方空间不足，请到空旷处起飞');return}
   launch=[P.x,P.z,yaw];flight=true;landing=false;air=false;trail=null;vy=4.8;pitch=-.18
-  toast('凌空　空格上升 · X 下降 · F 降落 · Z 返回起飞点',4400)
+  toast(mobile?'长按上升或下降，点降落自动着陆':'凌空　空格上升 · X 下降 · F 降落 · Z 返回起飞点',4400)
  }else{
-  if(!surfaceOK(P.x,P.z)){toast('下方无法落脚，请飞向道路，或按 Z 回起飞点');return}
+  if(!surfaceOK(P.x,P.z)){toast(mobile?'下方无法落脚，请飞向路面或在菜单中返回起飞点':'下方无法落脚，请飞向道路，或按 Z 回起飞点');return}
   landing=!landing
  }
 }
 function altitude(dt){
- const up=keys.has('Space'),down=keys.has('KeyX')
+ const up=keys.has('Space')||pad?.up,down=keys.has('KeyX')||pad?.down
  if(up||down)landing=false
  const desired=landing?-9:up?8.2:down?-6.3:P.y-ground<1.81?3.42:0
  vy=damp(vy,desired,6.6,dt)
@@ -205,7 +228,7 @@ function altitude(dt){
     flight=landing=false;P.y=ground;vy=0;pitch=0;toast('已落地');return
   }
   if(Y>ground+49||Y<ground+.046||physics.hit(P.x,Y,P.z,headroom(),.23,.018)){
-    if(landing){landing=false;toast('降落位置有遮挡，移到路面或按 Z 返回')}
+    if(landing){landing=false;toast(mobile?'请移到空旷处，或在菜单中返回起飞点':'降落位置有遮挡，移到路面或按 Z 返回')}
     vy=0;break
   }
   P.y=Y
@@ -223,7 +246,7 @@ function move(dt){
  const key=k=>+keys.has(k)
  yaw+=(key('ArrowRight')-key('ArrowLeft'))*dt*1.8
  pitch=clamp(pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.28,-1.05,1.04)
- let f=key('KeyW')-key('KeyS'),l=key('KeyD')-key('KeyA'),len=hypot(f,l)
+ let f=key('KeyW')-key('KeyS')+(pad?.forward||0),l=key('KeyD')-key('KeyA')+(pad?.right||0),len=hypot(f,l)
  if(len)trail=null
  if(trail){
   const step=key('ShiftLeft')||key('ShiftRight')?4.75:1.54
@@ -234,7 +257,7 @@ function move(dt){
   yaw+=atan2(sin(a),cos(a))*(1-Math.exp(-dt*7))
   idle()
  }
- const s=(key('ShiftLeft')||key('ShiftRight')?flight?17:5.42:flight?6.65:1.65)/max(1,len)
+ const s=(key('ShiftLeft')||key('ShiftRight')||pad?.run?flight?17:5.42:flight?6.65:1.65)/max(1,len)
  if(!trail){vx=damp(vx,(f*sin(yaw)+l*cos(yaw))*s,15,dt);vz=damp(vz,(-f*cos(yaw)+l*sin(yaw))*s,15,dt)
  if(hypot(vx,vz)<.01)vx=vz=0}
  const x=P.x,z=P.z,n=max(1,Math.ceil(dt*hypot(vx,vz)/.092))
@@ -250,7 +273,7 @@ function move(dt){
    const g=trail.at(trail.s)
    if(hypot(P.x-g.x,P.z-g.z)>.12){trail=null;toast('前方有障碍，已切换为手动步行')}
    else if(trail.s>=trail.length){
-    toast(trail.out?'到达奥社 · 再按 R 沿另一条参道返回':'回到千本鸟居入口')
+    toast(trail.out?(mobile?'到达奥社，点参道漫步返回':'到达奥社 · 再按 R 沿另一条参道返回'):'回到千本鸟居入口')
     trail=null;vx=vz=0
    }
  }
@@ -275,7 +298,7 @@ function move(dt){
  camera.position.set(P.x-dir.x*boom,elevation+dy-min(.82,Math.tan(pitch))*.78*boom,P.z-dir.z*boom)
  // Look over the shoulder towards the normal engagement distance.
  // Apply the offset before the wall sweep so that it cannot push the lens through a wall.
- const shoulder=combat&&!combat.inDomain&&!first&&!face?min(1.13,boom*.254):0
+ const shoulder=combat&&!combat.inDomain&&!first&&!face?min(1.13,boom*.254)*(mobile?min(1,camera.aspect):1):0
  camera.position.x-=dir.z*shoulder;camera.position.z+=dir.x*shoulder
  eye.set(P.x,elevation+head,P.z)
  const blocked=!combat?.inDomain&&physics.cameraEnd(camera.position,eye)
@@ -306,7 +329,7 @@ function draw(dt){
  time+=dt;clock+=dt*.28
  if(clock>=1079)clock=480
  if(practice){practice.tick(dt,time);idle()}
- else if(!ride){combat?.tick(dt,yaw);move(dt);combat?.project()}
+ else if(!ride){combat?.tick(dt,yaw);if(mobile)fitView();move(dt);combat?.project()}
  else{
    if(!progress(dt))return
  }
@@ -333,8 +356,9 @@ function draw(dt){
  }
  sky.position.copy(camera.position)
  if(reflect&&!combat?.inDomain&&!combat?.cinematic){reflect=false;if(preset.active.reflections)clearProbe=probes(renderer,scene,camera,c,idx,P);renderer.shadowMap.needsUpdate=true}
+ if(pad&&!practice)pad.sync({flight,landing,combat,ride})
  paintWorld();frameNumber++
- hold-=dt;if(hold<=0||dirty){hudUpdate();hold=.1}
+ hold-=dt;if(hold<=0||dirty){hudUpdate();hold=mobile?.18:.1}
  dirty=false
 }
 function loop(t){
@@ -358,7 +382,7 @@ function hudUpdate(){
  nearest=null
  for(const s of c.spots)if(!flight&&d(s)<s.radius&&abs(s.y-1.5-ground)<2.2&&(!nearest||d(s)<d(nearest)))nearest=s
  let id=manual||tasks[idx].find(id=>!stamp.has(id));goal=c.spots.find(s=>s.id===id)
- $('#stroll').hidden=idx!==2||!trail&&!((P.x-464)**2+(P.z-28)**2<52**2);text('#stroll',trail?'R　停步':'R　沿千本鸟居漫步')
+ $('#stroll').hidden=idx!==2||!trail&&!((P.x-464)**2+(P.z-28)**2<52**2);text('#stroll',trail?(mobile?'停步':'R　停步'):(mobile?'参道漫步':'R　沿千本鸟居漫步'))
  use.hidden=!nearest
  if(nearest)use.innerHTML=nearest.vendor?.dead?'暂停营业　·　'+nearest.title:'<kbd>E</kbd>'+nearest.action+'　'+nearest.title
  text('#task',goal?goal.action+' · '+goal.title+'　'+Math.ceil(d(goal))+' m':'本区旅印已集齐')
@@ -370,9 +394,11 @@ function hudUpdate(){
 
 let defaultChoice
 function close(){
+ pad?.reset()
  combat?.pause(document.hidden);mode='';overlay.hidden=true;paper.innerHTML='';defaultChoice=null;idle();keys.clear();dirty=true;hold=0
 }
 function panel(k,label,title,large=false){
+ pad?.reset();paper.scrollTop=0;paper.dataset.panel=k
  combat?.pause(true);keys.clear();mode=k;overlay.hidden=false;paper.className=large?'large':''
  defaultChoice=null
  paper.innerHTML='<header><small>'+label+'</small><button id="cross">关闭　×</button></header><h1>'+title+'</h1>'
@@ -401,7 +427,9 @@ function atlas(){
  const el=$('#map'),list=mapDraw(el,c,world,P,yaw,stamp,goal,false)
  el.onclick=e=>{
   const r=el.getBoundingClientRect(),x=(e.clientX-r.left)*el.width/r.width,y=(e.clientY-r.top)*el.height/r.height
-  const p=list.find(p=>hypot(x-p.u,y-p.v)<38);if(p)visit(idx,p.i)
+  let p=null,dist=mobile?max(38,el.width/r.width*14):38
+  for(const q of list){const d=hypot(x-q.u,y-q.v);if(d<dist){p=q;dist=d}}
+  if(p)visit(idx,p.i)
  }
  const foot=line(paper,'aside');foot.textContent='选择编号快速前往　 ·　 橙色为下一枚旅印，蓝色为车站，紫色为店铺，绿色为已到访'
  const f=line();button(f,'前往乘车点',()=>visit(idx,-1),'go');button(f,'我的旅印',journal);button(f,'切换角色',switcher);button(f,'返回步行',close)
@@ -420,7 +448,7 @@ function interact(){
  const s=nearest
  if(s.id==='bus'){board();return}
  if(s.id==='basket'){offerPractice();return}
- if(s.vendor?.dead){toast('店员已死亡　·　按 '+(idx+1)+' 重新进入本区后恢复营业');return}
+ if(s.vendor?.dead){toast(mobile?'店员已死亡，在地图中重新进入本区可恢复营业':'店员已死亡　·　按 '+(idx+1)+' 重新进入本区后恢复营业');return}
  if(s.items){shop(s);return}
  const complete=(mins=4,msg='')=>{
   const fresh=!stamp.has(s.id);if(fresh)wallet+=150;stamp.add(s.id);clock+=mins;manual=null;save();close()
@@ -441,7 +469,7 @@ function interact(){
 }
 function offerPractice(){
  panel('practice','CLUB　 /　 BASKETBALL','篮球社 · 五点投篮')
- para('球馆已经准备好。两记三分和三次中近投，总分 12 分。按 A 或 D 让准星对准篮圈，按住空格蓄力，在绿色区间内松开出手。')
+ para(mobile?'点按或按住左右箭头瞄准，按住「投篮」，在绿区松手。':'球馆已经准备好。两记三分和三次中近投，总分 12 分。按 A 或 D 让准星对准篮圈，按住空格蓄力，在绿色区间内松开出手。')
  para('本场目标　命中 3 球。　　个人最佳　'+(inventory.courtBest||0)+' 分')
  const row=line()
  button(row,'开始训练　↵',startPractice,'go',true)
@@ -550,18 +578,18 @@ function switcher(){
    profile=v;save();cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
    if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw)
    player=person(profile,P.x,P.y,P.z,heading);spawn.costumes.refresh();attachCombat();close();first=false
-   toast(v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
+   toast(mobile?(v>=10?'点按术式施放，右侧滑动瞄准':'左侧移动，右侧滑动转向'):v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
  }
  const h=line()
  for(let v of [0,1])button(h,(v===profile?'✓　':'')+['灰色短袖 · 牛仔裤','红色运动外套'][v],()=>select(v),v===profile?'go':'')
- para('J / K / L 朝镜头方向施放术式。G 可直接展开领域，再按 G 回到原处。空格跳过演出，蓄力时可直接发射。术式命中 NPC 即死亡，按 1 / 2 / 3 重进本区可恢复。')
+ para(mobile?'点选下方角色。右手滑动瞄准，点术式施放。命中 NPC 会使其死亡，可在地图中重进本区恢复。':'J / K / L 朝镜头方向施放术式。G 可直接展开领域，再按 G 回到原处。空格跳过演出，蓄力时可直接发射。术式命中 NPC 即死亡，按 1 / 2 / 3 重进本区可恢复。')
  const party=line(paper,'party')
  heroes.forEach(([name,j,k,l,g,desc],i)=>{
-   let b=button(party,'<b>'+(profile===i+10?'✓ ':'')+name+'</b><i>'+j+'　/　'+k+'　/　'+l+'</i><strong>G　'+g+'</strong><span>'+desc+'</span>',()=>select(i+10))
+   let b=button(party,'<b>'+(profile===i+10?'✓ ':'')+name+'</b><i>'+j+'　/　'+k+'　/　'+l+'</i><strong>'+(mobile?'':'G　')+g+'</strong><span>'+(mobile?['可起飞、升降和悬停','领域内式神会追加攻击','逕庭拳带有延迟冲击'][i]:desc)+'</span>',()=>select(i+10))
    b.prepend(portrait(renderer,spawn,i))
    b.style.setProperty('--h',['#a9dcff','#8edac4','#ffad96'][i])
  })
- if(!prelinked){
+ if(!prelinked&&!mobile){
    const group=new T.Group()
    for(const rig of spawn.actorRoots())group.add(rig)
    compose.prepare(group,scene,camera)
@@ -573,19 +601,22 @@ function optics(){
 }
 function pause(){
  panel('pause',document.querySelector('meta[name=release]')?.content||'KYOTO　 /　 AUTUMN TERM','京都大学模拟器')
- para(ride?'按 V 看向车内或车外，按回车直接抵达选定的车站。':'鼠标拖动或方向键转动镜头，滚轮缩放。WASD 步行，Shift 奔跑，空格跳跃。E 互动，V 切换第一人称，按住 Q 看正面，H 隐藏界面。在千本鸟居入口按 R 可沿右侧参道漫步，抵达奥社后再按 R 返回。')
+ para(mobile?(ride?'点视角切换车内外，点到站直接抵达。':'左侧摇杆轻推走路，推到底奔跑。右侧滑动转向，双指缩放。点左上角小地图换景区，走近店铺或景点可直接互动。'):ride?'按 V 看向车内或车外，按回车直接抵达选定的车站。':'鼠标拖动或方向键转动镜头，滚轮缩放。WASD 步行，Shift 奔跑，空格跳跃。E 互动，V 切换第一人称，按住 Q 看正面，H 隐藏界面。在千本鸟居入口按 R 可沿右侧参道漫步，抵达奥社后再按 R 返回。')
  const r=line();button(r,'继续',close,'go',true)
  if(combat)button(r,'术式声音　'+(combat.muted?'关':'开'),()=>{combat.mute();pause()})
  if(combat?.cinematic)button(r,'跳过演出',()=>{close();combat.press('Space',yaw)})
  if(combat?.inDomain)button(r,'解除领域',()=>{close();combat.press('G',yaw)})
  if(!ride&&!combat?.inDomain&&!combat?.cinematic){
+  if(flight&&mobile)button(r,'返回起飞点',()=>{close();press('KeyZ')})
+  if(mobile){button(r,'步行地图',atlas);button(r,'乘车',()=>board());button(r,'切换角色',switcher);button(r,'旅印',journal);button(r,'行囊',bag)}else{
   button(r,'M　步行地图',atlas);button(r,'B　乘车',board);button(r,'C　切换角色',switcher);button(r,'旅印',journal);button(r,'I　行囊',bag)
-  para(combat?'J / K / L 朝前施放，G 展开或解除领域。'+heroes[profile-10][5]:'C 可切换为术师。地图上的紫色圆点是商贩，按 I 选择店铺导航，靠近时按 E 选购。')
+  }
+  para(mobile?(combat?'右下方点按术式或领域。演出中点右上角可跳过。':'点角色切换为术师。点行囊查看店铺和导航。'):combat?'J / K / L 朝前施放，G 展开或解除领域。'+heroes[profile-10][5]:'C 可切换为术师。地图上的紫色圆点是商贩，按 I 选择店铺导航，靠近时按 E 选购。')
  }
  button(r,'画面设置　'+preset.name,optics)
- button(r,'帧率　'+(limit||'自动 · 至多 100'),()=>{limit=limit===0?60:limit===60?30:0;save();pause()})
- button(r,document.fullscreenElement?'退出全屏':'全屏',()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});close()})
- para('1　京都大学　　 2　清水寺　　 3　伏见稻荷大社')
+ button(r,'帧率　'+(limit||'自动 · 至多 100'),()=>{limit=mobile?(limit===30?60:30):limit===0?60:limit===60?30:0;save();pause()})
+ if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)button(r,document.fullscreenElement?'退出全屏':'全屏',()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});close()})
+ if(!mobile) para('1　京都大学　　 2　清水寺　　 3　伏见稻荷大社')
  const cr=line(paper,'');cr.id='copyright'
  cr.innerHTML='地图　© OpenStreetMap contributors · ODbL 1.0<br>标高　国土地理院「標高タイル」加工使用<br>城市模型　国土交通省 Project PLATEAU 加工使用<br>人物　Microsoft Rocketbox　 /　 材质　Poly Haven<br>植被　Wildfire Games · CC BY-SA 3.0　 /　 渲染　Three.js'
 }
@@ -657,7 +688,7 @@ function press(k){
   if(trail){trail=null;vx=vz=0;return}
   trail=pathFrom(c,P)
   if(!trail){toast('请先走到千本鸟居入口或奥社参道');return}
-  first=forced=true;pitch=.015;toast(trail.out?'右侧通行 · Shift 加速，R 停步':'沿回程参道返回 · Shift 加速，R 停步')
+  first=forced=true;pitch=.015;toast(mobile?'点停步或推动摇杆接管':trail.out?'右侧通行 · Shift 加速，R 停步':'沿回程参道返回 · Shift 加速，R 停步')
  }
  if(k==='KeyC')switcher()
  if(k==='KeyJ')journal()
@@ -679,16 +710,24 @@ addEventListener('focus',idle)
 document.addEventListener('visibilitychange',()=>combat?.pause(!!mode||document.hidden))
 addEventListener('pointerdown',()=>combat?.wake(),{passive:true})
 addEventListener('keydown',()=>combat?.wake())
+if(mobile){
+ pad=touchControls({canvas,hud,press,idle,
+  blocked:()=>!!(busy||practice||mode||ride||combat?.cinematic),
+  turn(dx,dy){yaw+=dx;pitch=clamp(pitch+dy,-1.05,1.04)},
+  zoom(step){first=false;zoom=clamp(zoom+step,1.22,6.96)}
+ })
+}else{
 canvas.onpointerdown=e=>{idle();canvas.setPointerCapture(e.pointerId)}
-canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointermove=e=>{
  if(!e.buttons||practice||busy||mode||ride||combat?.cinematic||!canvas.hasPointerCapture(e.pointerId))return
  yaw+=e.movementX*.0044;pitch=clamp(pitch-e.movementY*.0034,-1.05,1.04);idle()
 }
+}
+canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onwheel=e=>{if(practice||mode||ride||combat?.cinematic)return;idle();first=false;zoom=clamp(zoom+Math.sign(e.deltaY)*.34,1.22,6.96)}
 for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>{b.blur();press(b.dataset.key)}
 $('#moves').onclick=e=>{const b=e.target.closest('[data-move]');if(b){b.blur();press('Key'+b.dataset.move)}}
-$('#mini').onclick=atlas;use.onclick=()=>press('KeyE');overlay.onclick=e=>{if(e.target===overlay)dismiss()}
+$('#mini').onclick=()=>press('KeyM');use.onclick=()=>press('KeyE');overlay.onclick=e=>{if(e.target===overlay)dismiss()}
 async function init(){
  text('#status','读取人物和本地材质')
  const [fn]=await Promise.all([makeStudent(),prepareSky(),scanLoader(renderer,preset.active.mips?2:0),texturesReady(t=>$('#bar i').style.width=(10+78*t)+'%',renderer,preset)])
@@ -697,8 +736,9 @@ async function init(){
  draw(.016)
  text('#status','准备正门与街道');$('#bar i').style.width='99%'
  await compose.prime(scene,camera,view=>selection.select(view,sun,preset.active.detail),()=>selection.restore())
+ if(lost)return
  draw(0);busy=false;$('#loading').hidden=true
  if(DEBUG)window.qa={costumes:spawn.costumes,secondaryStats,monitor,optics,displayChange,compose,scanInfo,preset,setGraphics,renderer,scene,sun,pacing,skyStats,visit,snap(x,y,z,yaw,pitch){busy=true;camera.position.set(x,y,z);camera.rotation.set(pitch,-yaw,0,'YXZ');player.root.visible=false;contact.visible=false;for(const f of c.anim)f(time,0,camera);sun.target.position.set(x,y,z);sun.position.set(x+50,y+76,z+47);renderer.shadowMap.needsUpdate=true;sky.position.copy(camera.position);paintWorld()},paintWorld,cull(yes){culling=yes;if(!yes)selection?.release()},resume(){busy=false;dirty=true;idle()},stats(){return {...renderer.info.memory,heap:performance.memory?.usedJSHeapSize}},go,pause,atlas,depart,board,connections,press,draw,keys,setyaw(a){yaw=a},get(){return {selection,idx,world,c,crowd,P,air,yaw,camera,player,trail,cast,move,profile,physics,flight,combat,wallet,inventory,practice,frameNumber,render:renderer.info.render,ground,mode,ride,transit,nearest,stamp}}}
  last=performance.now();idle();requestAnimationFrame(loop)
 }
-init()
+init().catch(e=>{console.error(e);if(mobile)mobileError('启动未完成，请关闭其他页面后重新加载');else fail(e.message)})

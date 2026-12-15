@@ -1,23 +1,25 @@
 'use strict'
 
-function build() {
+async function build() {
   const fs = require('node:fs')
   const esbuild = require('esbuild')
-  const debug = process.argv[2] === 'qa'
-  const target = debug ? 'qa/qa.html' : 'dist/京都大学模拟器.html'
+  const debug = ['qa','touchqa'].includes(process.argv[2])
+  const webmobile = ['webmobile','touchqa'].includes(process.argv[2])
+  const target = debug ? webmobile ? 'qa/touch.html' : 'qa/qa.html' : webmobile ? 'dist/touch.html' : 'dist/京都大学模拟器.html'
   const tag = debug ? '本地测试' : '吉田的秋天 IV · 公开版'
   const read = name => fs.readFileSync(name, 'utf8')
   const escape = value => value.replace(/<\/script/gi, '<\\/script')
-  const styles = ['src/practice.css','src/display.css'].map(read).join('\n')
+  const styles = ['src/practice.css','src/display.css','src/touch.css'].map(read).join('\n')
   const terms = fs.readdirSync('licenses').filter(f => f.endsWith('.txt')).sort()
   const notices = [read('CREDITS.txt'), ...terms.map(f =>
     'licenses/' + f + '\n\n' + read('licenses/' + f)
   )].join('\n\n')
-  const js = esbuild.buildSync({
+  const js = (await esbuild.build({
     entryPoints: ['src/main.js'], bundle: true, minify: true, write: false,
+    plugins: webmobile ? [require('./mobile-textures.cjs')] : [],
     target: 'es2021', external: ['node:module'], legalComments: 'none',
     define: {'globalThis.process':'undefined', DEBUG: String(debug)}
-  }).outputFiles[0].text
+  })).outputFiles[0].text
   const html = read('index.html')
     .replace('</style>', () => styles + '\n</style>')
     .replace(/<title>.*?<\/title>/, '<meta name="release" content="' + tag + '"><title>京都大学模拟器 · ' + tag + '</title>')
@@ -29,4 +31,4 @@ function build() {
   console.log(target, fs.statSync(target).size, 'bytes')
 }
 
-build()
+build().catch(error=>{console.error(error);process.exitCode=1})

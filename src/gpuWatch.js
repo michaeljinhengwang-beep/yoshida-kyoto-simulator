@@ -1,3 +1,5 @@
+import {mobile} from './platform.js'
+
 // Diagnostics for this context only. Storage demand is an estimate, not
 // process residency. The driver can additionally cache, align or evict data.
 // Never call getParameter, finish or readPixels in the measured render path.
@@ -23,6 +25,9 @@ function bytesOf(gl){
  }
 }
 export function trackStorage(gl){
+ // Keep every buffer and texture bind on the native WebGL path on phones.
+ // The diagnostic panel reports the renderer's live object counts instead.
+ if(mobile)return {bytes:null,read:()=>null,dispose(){}}
  let data=new WeakMap(),elements=new WeakMap(),va=null,bound={},boundIndex=null,rbuf=null,unit=0
  const units=Array.from({length:gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)},()=>({}))
  const totals={buffer:0,texture:0,renderbuffer:0}

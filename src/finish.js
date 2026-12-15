@@ -4,6 +4,7 @@ import {RenderGraph} from './renderGraph.js'
 import {horizon,filterAO} from './horizons.js'
 import {screenVS,gatherLight,riseLight,finishFS} from './filmic.js'
 import {frameMeter,trackStorage} from './gpuWatch.js'
+import {mobile} from './platform.js'
 
 const value=v=>({value:v}),vec=()=>value(new T.Vector2())
 const {max,min,round}=Math
@@ -23,17 +24,18 @@ function fullScreen(renderer){
 export function finishing(renderer,camera){
  const gl=renderer.getContext(),meter=frameMeter(gl),storage=trackStorage(gl)
  const floating=renderer.extensions.has('EXT_color_buffer_float')
+ const discardDepth=[gl.DEPTH_ATTACHMENT]
  const post=fullScreen(renderer),size=new T.Vector2(),materials=new Map()
  const capabilities=renderer.capabilities
  const outputs={
-  key:d=>[d.w,d.h,d.depth,d.samples,d.type,d.format,d.linear].join(':'),
+  key:d=>[d.w,d.h,d.depth,d.sampleDepth,d.samples,d.type,d.format,d.linear].join(':'),
   create(d,id){
    const {w,h,depth,samples,format,type,linear}=d
    const filter=linear?T.LinearFilter:T.NearestFilter
    const target=new T.WebGLRenderTarget(w,h,{samples,format,type,depthBuffer:depth,stencilBuffer:false,
       magFilter:filter,minFilter:filter,generateMipmaps:false})
    target.texture.name='KY / '+id
-   if(depth){
+   if(d.sampleDepth){
     target.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType)
     target.depthTexture.name='KY / scene depth'
    }
@@ -58,12 +60,16 @@ export function finishing(renderer,camera){
   const g=new RenderGraph(outputs,meter)
   const {w,h,msaa,ao,bloom,hdr}=config
   const extent=(scale,format=T.RGBAFormat,type=T.HalfFloatType,linear=true,depth=false,samples=0)=>({
-    w:max(1,round(w*scale)),h:max(1,round(h*scale)),linear,type,depth,samples,format
+    w:max(1,round(w*scale)),h:max(1,round(h*scale)),linear,type,depth,samples,format,
+    sampleDepth:depth&&(!mobile||ao>0)
   })
   g.pass('scene',{title:'场景与阴影',output:extent(1,T.RGBAFormat,hdr?T.HalfFloatType:T.UnsignedByteType,true,true,msaa),
    run({scene,camera},_,out){
     renderer.setRenderTarget(out)
     renderer.render(scene,camera)
+    // AO is off on phones. Keep depth testing in the scene pass but let
+    // tiled GPUs discard its attachment before storing colour to memory.
+    if(mobile&&!out.depthTexture&&!msaa)gl.invalidateFramebuffer(gl.FRAMEBUFFER,discardDepth)
     // Resolves multisample colour and the depth attachment before sampling.
     renderer.setRenderTarget(null)
     common.zBuffer.value=out.depthTexture
@@ -136,7 +142,7 @@ export function finishing(renderer,camera){
   const ao=floating?(active.occlusion??(2-level)):0
   const bloom=floating?(active.bloom??(2-level)):0
   const msaa=min(active.samples,capabilities.maxSamples)
-  const hdr=floating&&(level!==2||ao>0||bloom>0)
+  const hdr=floating&&((!mobile&&level!==2)||ao>0||bloom>0)
   const key=w+':'+h+':'+msaa+':'+ao+':'+bloom+':'+hdr
   if(key!==signature||!graph){
    const next=create({w,h,msaa,ao,bloom,hdr})

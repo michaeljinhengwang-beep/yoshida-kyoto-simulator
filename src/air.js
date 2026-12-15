@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mobile} from './platform.js'
 import hdri from './skyRadiance.js'
 // Angular LUT. One WebGPU dispatch before spawn, no frame-by-frame readback or
 // cross-device copies while walking. Integrate extinction along sun and eye paths.
@@ -78,7 +79,7 @@ function fallback(){
  return base
 }
 async function atmosphere(){
- if(!navigator.gpu)return fallback()
+ if(mobile||!navigator.gpu)return fallback()
  let dev
  const start=performance.now()
  try{
@@ -121,7 +122,18 @@ export async function prepareSky(){
  const [scatter,environment]=await Promise.all([atmosphere(),new T.TextureLoader().loadAsync(hdri.map)])
  const t=new T.DataTexture(scatter,w,h,T.RGBAFormat,T.HalfFloatType)
  t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
- environment.wrapS=T.RepeatWrapping;environment.anisotropy=4
+ if(mobile&&environment.image.width>2048){
+  // Keep the original UV span and TextureLoader's Y orientation.
+  const sky=document.createElement('canvas')
+  sky.width=2048
+  sky.height=Math.round(sky.width*environment.image.height/environment.image.width)
+  const ctx=sky.getContext('2d')
+  if(ctx){
+   ctx.drawImage(environment.image,0,0,sky.width,sky.height)
+   environment.image=sky;environment.needsUpdate=true
+  }
+ }
+ environment.wrapS=T.RepeatWrapping;environment.anisotropy=mobile?1:4
  airUniforms.skyImage.value=environment
  airUniforms.skyScattering.value=t
 }

@@ -2,13 +2,14 @@
 // that accepts BC/ASTC. A fallback for each slot is embedded, not fetched.
 import * as T from 'three'
 import {blocks,recovery} from './materialBank.js'
-import {createDecoder,releaseDecoder,bytes} from './scanLoader.js'
+import {createDecoder,releaseDecoder,bytes,limitMips} from './scanLoader.js'
+import {mobile} from './platform.js'
 const source=[]
 export const secondaryStats={count:0,compressed:0,bytes:0,elapsed:0}
 export function setMaterialBudget(lean=false){
  let bytes=0
  for(let {m,all} of source){
-  const level=lean?1:0
+  const level=lean&&!mobile?1:0
   if(m.mipmaps[0]!==all[level]){
    m.dispose()
    m.mipmaps=all.slice(level)
@@ -32,6 +33,7 @@ export async function baseSurfaces(renderer,preset,ready){
    if(decoder)try{
     const view=bytes(blocks[key])
     tx=await new Promise((f,r)=>decoder.parse(view.buffer,f,r))
+    if(mobile)limitMips(tx,key.endsWith('-Rough')?256:512)
     source.push({m:tx,all:tx.mipmaps})
     secondaryStats.compressed++
    }catch(e){
@@ -44,14 +46,15 @@ export async function baseSurfaces(renderer,preset,ready){
    tx.minFilter=T.LinearMipmapLinearFilter
    tx.magFilter=T.LinearFilter
    tx.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace
-   tx.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),color?8:4)
+   tx.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile?2:color?8:4)
    tx.needsUpdate=true
    secondaryStats.count++
    ready(key,tx)
   }
  }
  try{
-  await Promise.all([job(),job(),job()])
+  if(mobile)await job()
+  else await Promise.all([job(),job(),job()])
   setMaterialBudget(preset.active.mips)
  }finally{releaseDecoder(decoder)}
  secondaryStats.elapsed=Math.round(performance.now()-start)

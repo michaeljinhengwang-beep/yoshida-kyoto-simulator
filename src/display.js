@@ -1,5 +1,6 @@
 import {controls} from './quality.js'
 import {MiB} from './gpuWatch.js'
+import {mobile} from './platform.js'
 const fixed=(n,k=1)=>n==null?'—':n.toFixed(k)
 function el(parent,tag,cls='',msg=''){
  const node=document.createElement(tag)
@@ -41,7 +42,8 @@ export function instruments(canvas,composer,renderer,preset){
   const gpu=r.supported?fixed(r.gpu,2)+' ms':'不支持计时'
   line.textContent='GPU  '+gpu+'　提交  '+fixed(r.cpu,2)+' ms'
   target.textContent='P95 帧时  '+fixed(r.p95,1)+' ms　绘制  '+inf.calls
-  memory.textContent='显存估算　'+fixed(MiB(m.total),0)+' MiB　 ·　F3 '+(mode===1?'细分':'关闭')
+  memory.textContent=m?'显存估算　'+fixed(MiB(m.total),0)+' MiB　 ·　F3 '+(mode===1?'细分':'关闭'):
+   '纹理 '+renderer.info.memory.textures+'　几何体 '+renderer.info.memory.geometries
   history.push([r.cpu,r.gpu,r.fps>0?1e3/r.fps:0])
   if(history.length>88)history.shift()
   ctx.clearRect(0,0,528,58)
@@ -67,7 +69,8 @@ export function instruments(canvas,composer,renderer,preset){
    rows[i][0].style.width=Math.round(100*Math.min(1,(v.gpu||0)/Math.max(.01,r.gpu||1)))+'%'
    rows[i][1].textContent=v.gpu==null?'—':fixed(v.gpu,3)+' ms'
   })
-  detail.lastChild.textContent='纹理 '+fixed(MiB(m.texture),0)+'　网格等 '+fixed(MiB(m.buffer),0)+'　渲染缓冲 '+fixed(MiB(m.renderbuffer),0)+' MiB'
+  detail.lastChild.textContent=m?'纹理 '+fixed(MiB(m.texture),0)+'　网格等 '+fixed(MiB(m.buffer),0)+'　渲染缓冲 '+fixed(MiB(m.renderbuffer),0)+' MiB':
+   '着色程序 '+renderer.info.programs.length+'　渲染阶段 '+r.rows.length
  }
  return {toggle,tick,get mode(){return mode}}
 }
@@ -115,9 +118,10 @@ export function graphicsPanel({panel,button,paper,preset,canvas,pause,change,set
  }
  paint()
  let tips=el(paper,'footer','display-info','选预设可重置全部参数。按行尾的 ↶ 恢复单项。')
- if(!preset.availability.float)tips.textContent='设备不支持浮点画面缓冲。接触暗部与柔光已关闭。'
+ if(mobile)tips.textContent='手机采用快速抗锯齿。画面卡顿时可选「流畅」。↶ 恢复单项设置。'
+ else if(!preset.availability.float)tips.textContent='设备不支持浮点画面缓冲。接触暗部与柔光已关闭。'
  const actions=el(paper,'div','display-actions')
  button(actions,'返回菜单',pause)
- button(actions,'F3　性能',()=>{monitor.toggle()})
+ button(actions,mobile?'性能监测':'F3　性能',()=>{monitor.toggle()})
  button(actions,'继续游戏',close,'go',true)
 }

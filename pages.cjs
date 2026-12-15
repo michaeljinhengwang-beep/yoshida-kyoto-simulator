@@ -1,32 +1,48 @@
-// npm run build && node pages.cjs
+// npm run build && node build.cjs webmobile && node pages.cjs
 // Only use the public build. The offline file remains independently playable.
 const fs = require('node:fs')
 const path = require('node:path')
 const {gzipSync,gunzipSync} = require('node:zlib')
 const {createHash} = require('node:crypto')
 const assert = require('node:assert/strict')
-const html = fs.readFileSync('dist/京都大学模拟器.html','utf8')
-assert(html.includes('吉田的秋天 IV · 公开版'))
-const credits = html.indexOf('<script type="text/plain" id="credits">')
-const start = html.lastIndexOf('<script>',credits)
-const end = html.indexOf('</script>',start)
-assert(start>0 && credits>end && end-start>1e6)
-const bytes = Buffer.from(html.slice(start+8,end))
+// Use exactly the same device check as the game, before downloading a pack.
+const platform = require('esbuild').transformSync(fs.readFileSync('src/platform.js','utf8'),{
+ format:'iife',globalName:'KyotoDevice',minify:true,target:'es2021',legalComments:'none'
+}).code
 const out = 'dist/pages'
 fs.mkdirSync(out,{recursive:true})
 const write = (name,data)=>fs.writeFileSync(path.join(out,name),data)
 const hash = b=>createHash('sha256').update(b).digest('hex')
-const files = []
 const step = 5*1024*1024
-for(let at=0;at<bytes.length;at+=step){
- const src=bytes.subarray(at,at+step)
- const file=gzipSync(src,{level:6})
- assert(gunzipSync(file).equals(src))
- const digest=hash(file), name='kyoto-'+digest.slice(0,18)+'.bin'
- files.push({name,digest,size:file.length})
- write(name,file)
+const emitted = new Map()
+function pack(input){
+ // Cut directly from the file's UTF-8 bytes, keeping only the small UI
+ // shell as text. Hash-identical sections are shared by both editions.
+ const bytes=fs.readFileSync(input)
+ const credits=bytes.indexOf('<script type="text/plain" id="credits">')
+ const start=bytes.lastIndexOf('<script>',credits)
+ const end=bytes.indexOf('</script>',start)
+ assert(start>0 && credits>end && end-start>1e6,input+' must be built first')
+ const head=bytes.toString('utf8',0,start),tail=bytes.toString('utf8',end+9)
+ assert(head.includes('吉田的秋天 IV · 公开版'),'Expected a public build in '+input)
+ const files=[]
+ let size=0
+ for(let at=start+8;at<end;at+=step){
+   const src=bytes.subarray(at,Math.min(end,at+step))
+   const file=gzipSync(src,{level:6})
+   assert(gunzipSync(file).equals(src))
+   const digest=hash(file), name='kyoto-'+digest.slice(0,18)+'.bin'
+   files.push({name,digest,size:file.length})
+   size+=file.length
+   if(emitted.has(name))assert.equal(emitted.get(name),digest)
+   else{write(name,file);emitted.set(name,digest)}
+ }
+ return {head,tail,entry:{size,rawSize:end-start-8,files}}
 }
-async function launch(files){
+const {head,tail,entry:desktop}=pack('dist/京都大学模拟器.html')
+const {entry:mobile}=pack('dist/touch.html')
+async function launch(files,mobile){
+ const loading=document.getElementById('loading')
  const status=document.getElementById('status')
  const bar=document.querySelector('#bar i')
  const retry=document.getElementById('again')
@@ -34,6 +50,18 @@ async function launch(files){
  const done=new Array(files.length).fill(0)
  const total=files.reduce((n,f)=>n+f.size,0)
  const chunks=[]
+ const hint=loading.querySelector('.hint')
+ if(mobile){
+   loading.dataset.touch='true'
+   hint.textContent='左侧移动 · 右侧滑动转向 · 建议横屏游玩'
+ }
+ function refresh(message){
+   if(message)status.textContent=message
+   count.textContent=''
+   retry.textContent='刷新重试'
+   retry.onclick=()=>location.reload()
+   retry.hidden=false
+ }
  const paint=()=>{
    const n=done.reduce((a,b)=>a+b,0)
    const percent=Math.floor(n*100/total)
@@ -42,7 +70,8 @@ async function launch(files){
    count.textContent=(n/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB'
  }
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- async function load(i){
+ const unpack=blob=>new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+ async function load(i,reload){
    const f=files[i]
    for(let attempt=0;attempt<3;attempt++){
      const controller=new AbortController()
@@ -53,7 +82,7 @@ async function launch(files){
      }
      try{
        resetTimer()
-       const res=await fetch('./'+f.name,{signal:controller.signal,cache:attempt?'reload':'force-cache'})
+       const res=await fetch('./'+f.name,{signal:controller.signal,cache:attempt||reload?'reload':'force-cache'})
        if(!res.ok)throw Error('HTTP '+res.status)
        const reader=res.body.getReader(),data=new Uint8Array(f.size)
        let offset=0
@@ -66,11 +95,15 @@ async function launch(files){
          done[i]=offset
          paint()
        }
+       clearTimeout(timer)
+       reader.releaseLock()
        if(offset!==f.size)throw Error('资源不完整')
        const hash=await crypto.subtle.digest('SHA-256',data)
        if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==f.digest)throw Error('校验失败')
-       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-       chunks[i]=await new Response(stream).blob()
+       // Retain compressed packs on touch devices during the network phase.
+       // Never concatenate the complete program into a JavaScript string.
+       const blob=new Blob([data])
+       chunks[i]=mobile?blob:await unpack(blob)
        return
      }catch(e){
        done[i]=0
@@ -80,21 +113,38 @@ async function launch(files){
      }finally{clearTimeout(timer)}
    }
  }
- async function run(){
+ async function run(reload=false){
    retry.hidden=true
+   retry.onclick=null
    paint()
    const queue=files.map((_,i)=>i).filter(i=>!chunks[i])
    let error
    async function worker(){
      while(queue.length&&!error){
-       try{await load(queue.shift())}catch(e){error=e}
+       try{await load(queue.shift(),reload)}catch(e){error=e}
      }
    }
-   await Promise.all(Array.from({length:5},worker))
+   await Promise.all(Array.from({length:mobile?2:5},worker))
    if(error){
      console.warn('Asset transfer stopped',error)
+     paint()
      status.textContent='网络中断，已保留载入进度'
+     retry.onclick=()=>start(true)
      retry.hidden=false
+     return
+   }
+   if(mobile){
+     // One independent gzip stream at a time. Replacing each pack drops
+     // the compressed reference before the next decompressor starts.
+     status.textContent='正在解压资源'
+     for(let i=0;i<chunks.length;i++){
+       count.textContent=(i+1)+' / '+chunks.length
+       chunks[i]=await unpack(chunks[i])
+     }
+   }
+   if(gl.isContextLost()){
+     chunks.length=0
+     refresh('图形环境已中断，请关闭其他页面后重试')
      return
    }
    status.textContent='正在准备场景'
@@ -105,23 +155,65 @@ async function launch(files){
    bar.style.transition=''
    const url=URL.createObjectURL(new Blob(chunks,{type:'text/javascript'}))
    chunks.length=0
+   files.length=done.length=0
+   // A script load event signals evaluation, not successful async init.
+   // Keep the inline error reporter's diagnostics and add a way back.
+   const startupFailure=()=>{if(!loading.hidden)refresh()}
+   window.addEventListener('error',startupFailure)
+   window.addEventListener('unhandledrejection',startupFailure)
+   const observer=new MutationObserver(()=>{
+     if(!loading.hidden)return
+     observer.disconnect()
+     window.removeEventListener('error',startupFailure)
+     window.removeEventListener('unhandledrejection',startupFailure)
+   })
+   observer.observe(loading,{attributes:true,attributeFilter:['hidden']})
    const script=document.createElement('script')
    script.src=url
-   script.onload=()=>URL.revokeObjectURL(url)
-   script.onerror=()=>{
+   const release=()=>{
      URL.revokeObjectURL(url)
-     status.textContent='无法启动游戏，请刷新页面'
-     retry.onclick=()=>location.reload()
-     retry.hidden=false
+     script.onload=script.onerror=null
+     script.remove()
+   }
+   script.onload=release
+   script.onerror=()=>{
+     release()
+     refresh('无法启动游戏，请刷新页面')
    }
    document.body.appendChild(script)
  }
- if(!globalThis.DecompressionStream||!globalThis.crypto?.subtle){
-   status.textContent='请用新版 Edge 或 Chrome 通过 HTTPS 打开'
+ async function start(reload){
+   try{await run(reload)}catch(e){
+     chunks.length=0
+     console.warn('Game startup failed',e)
+     refresh('场景准备失败，请关闭其他页面后重试')
+   }
+ }
+ if(!globalThis.crypto?.subtle?.digest){
+   refresh('请通过 HTTPS 在新版浏览器中打开')
    return
  }
- retry.onclick=run
- await run()
+ try{
+   if(typeof Blob.prototype.stream!=='function'||typeof ReadableStream.prototype.pipeThrough!=='function')throw Error()
+   new DecompressionStream('gzip')
+ }catch{
+   refresh('浏览器无法解压游戏资源，请使用新版 Safari、Chrome 或 Edge')
+   return
+ }
+ // Reuse the actual, still-small game canvas. A second test context can
+ // consume a scarce graphics slot on mobile browsers.
+ let gl
+ try{
+   gl=document.getElementById('world').getContext('webgl2',{
+     alpha:true,depth:true,stencil:false,antialias:false,premultipliedAlpha:true,
+     preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false
+   })
+ }catch{}
+ if(!gl||gl.isContextLost()){
+   refresh('无法启用 WebGL 2，请关闭其他页面后用系统浏览器重试')
+   return
+ }
+ await start(false)
 }
 const styles='<style>'+[
  '#loading{background:linear-gradient(0deg,#061b1bf2 1%,#0a2228a8 65%,#0a1922a6),url("./campus.jpg") center 49% / max(142vw,253vh) auto no-repeat,#0f302f;padding:22px;place-content:end center;grid-template-columns:min(90vw,620px);padding-bottom:clamp(36px,12vh,160px);text-align:left}',
@@ -130,17 +222,32 @@ const styles='<style>'+[
  '#loading .row{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:15px}',
  '#loading #size{font:500 13px/1.45 system-ui;font-variant-numeric:tabular-nums;color:#ffe2ae;white-space:nowrap}',
  '#loading .hint{margin-top:20px;color:#bcd1ce;font-size:13px;letter-spacing:.05em}',
- '#loading #again{border:1px solid #edc888;padding:9px 14px;margin-top:12px;justify-self:start}'
+ '#loading #again{border:1px solid #edc888;padding:9px 14px;margin-top:12px;justify-self:start}',
+ '#loading[data-touch]{height:100%;height:100dvh;overflow:auto;align-content:safe end;grid-template-columns:minmax(0,620px);',
+ 'padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(8vh,calc(16px + env(safe-area-inset-bottom))) max(20px,env(safe-area-inset-left));background-size:cover}',
+ '#loading[data-touch] h1{font-size:clamp(23px,6vw,36px);letter-spacing:.07em;margin:8px 0 18px}',
+ '#loading[data-touch] .row{flex-wrap:wrap;margin-top:12px;line-height:1.5}',
+ '#loading[data-touch] #status{overflow-wrap:anywhere;min-width:0}',
+ '#loading[data-touch] .hint{margin-top:13px;line-height:1.65;letter-spacing:.02em;color:#def3ef}',
+ '#loading[data-touch] #again{min-height:44px;touch-action:manipulation}',
+ '@media(orientation:landscape){#loading[data-touch]{background-size:cover,max(158vw,281vh) auto}}',
+ '@media(orientation:portrait){#loading[data-touch]{background-position:center 30%;padding-bottom:max(12vh,calc(env(safe-area-inset-bottom) + 20px))}}',
+ '@media(max-height:420px){#loading[data-touch] h1{font-size:25px;margin:5px 0 12px}#loading[data-touch] .hint{margin-top:8px}}'
 ].join('')+'</style>'
 const banner='<div class="row"><div id="status" role="status">正在连接</div><span id="size"></span></div>'+
  '<button id="again" hidden>继续载入</button><div class="hint">WASD 移动　·　拖动鼠标转向　·　C 选择角色　·　M 地图</div>'
-const page=html.slice(0,start)
+const packs='<script type="application/json" id="kyoto-packs">'+JSON.stringify({desktop,mobile})+'</script>'
+const boot='(()=>{'+platform+'\nconst packs=JSON.parse(document.getElementById("kyoto-packs").textContent);'+
+ 'const touch=KyotoDevice.mobile;('+launch.toString()+')(packs[touch?"mobile":"desktop"].files,touch)})()'
+const page=head
+ .replace(/<meta name="viewport" content="([^"]*)">/, (tag,content)=>content.includes('viewport-fit=')?tag:
+    '<meta name="viewport" content="'+content+',viewport-fit=cover">')
  .replace('</style>',()=>'</style>'+styles)
  .replace('<div id="status">准备秋季学期</div>',banner)
  .replace('<title>', '<link rel="icon" href="data:,"><title>')
- +'<script>('+launch.toString()+')('+JSON.stringify(files)+')</script>'+html.slice(end+9)
+ +packs+'<script>'+boot+'</script>'+tail
 assert(page.includes('id="again"')&&page.includes('id="credits"')&&page.length<1e6)
 write('index.html',page)
 write('.nojekyll','')
 write('campus.jpg',fs.readFileSync('docs/yoshida.jpg'))
-console.log('Pages build',files.length,'packs,',files.reduce((a,f)=>a+f.size,0),'compressed bytes')
+console.log('Pages build',emitted.size,'unique packs, desktop',desktop.size,'mobile',mobile.size,'compressed bytes')

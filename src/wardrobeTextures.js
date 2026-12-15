@@ -1,3 +1,47 @@
+import {mobile} from './platform.js'
+
+const maxWidth=(id,prop)=>prop==='roughnessMap'?256:id<2&&prop==='map'?768:512
+async function resize(original,width){
+ const height=Math.max(1,Math.round(original.height*width/original.width))
+ try{
+  const img=await createImageBitmap(original,{resizeWidth:width,resizeHeight:height,resizeQuality:'high',premultiplyAlpha:'none',colorSpaceConversion:'none'})
+  if(!mobile||img.width===width&&img.height===height)return img
+  // Some browsers accept the options but return a full-size copy.
+  img.close()
+ }catch{}
+ if(mobile){
+  try{
+   const canvas=document.createElement('canvas')
+   canvas.width=width;canvas.height=height
+   const ctx=canvas.getContext('2d')
+   if(ctx){ctx.drawImage(original,0,0,width,height);return canvas}
+  }catch{}
+ }
+ return original
+}
+
+// Resize each phone outfit before decoding the next GLB. Otherwise the
+// entire crowd's 1K/2K originals coexist with their smaller variants.
+export async function compactWardrobe(scene,id){
+ if(!mobile)return
+ const maps=new Map()
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  for(const prop of ['map','normalMap','roughnessMap']){
+   const map=o.material[prop]
+   if(!map?.image||map.isDataTexture||map.image.width<512)continue
+   const width=maxWidth(id,prop)
+   maps.set(map,Math.max(width,maps.get(map)||0))
+  }
+ })
+ for(const [map,width] of maps){
+  const original=map.image
+  if(original.width<=width)continue
+  map.image=await resize(original,width)
+  map.needsUpdate=true
+ }
+}
+
 // One decision per shared Rocketbox wardrobe, even when the same student
 // appears repeatedly in the crowd. The closest wearer sets the quality.
 // Decode/resample at load. No canvas resizes in the render loop.
@@ -16,7 +60,11 @@ export async function wardrobeTextures(people){
     const lowpass=prop==='roughnessMap'
     const max=lowpass?Math.min(512,n):n
     const limits=lowpass?[max,256,128]:[n,Math.min(512,n),256]
-    if(id===0||id===1){
+    if(mobile){
+     limits[0]=Math.min(n,maxWidth(id,prop))
+     limits[1]=Math.min(limits[0],id<2?512:256)
+     limits[2]=Math.min(limits[1],256)
+    }else if(id===0||id===1){
      if(lowpass)limits[1]=384
      else limits[1]=Math.min(n,1024)
     }
@@ -31,20 +79,17 @@ export async function wardrobeTextures(people){
  let issued=0
  async function prepare(){
   while(issued<all.length){
-   const {original,n,levels,limits}=all[issued++]
+   const {original,levels,limits}=all[issued++]
    for(let width of limits){
     if(levels.has(width))continue
-    let height=Math.round(original.height*width/n)
-    try{
-     const img=await createImageBitmap(original,{resizeWidth:width,resizeHeight:height,resizeQuality:'high',premultiplyAlpha:'none',colorSpaceConversion:'none'})
-     levels.set(width,img)
-    }catch(e){
-     levels.set(width,original)
-    }
+    levels.set(width,await resize(original,width))
    }
   }
  }
- if(available)await Promise.all([prepare(),prepare(),prepare()])
+ if(available){
+  if(mobile)await prepare()
+  else await Promise.all([prepare(),prepare(),prepare()])
+ }
  function select(slot,level){
   if(level===slot.current)return
   for(let {map,levels,limits,original} of slot.entries){

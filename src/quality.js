@@ -1,12 +1,26 @@
+import {mobile} from './platform.js'
+
 // 3-D resolution limits in device pixels. The interface and Japanese
 // typography always keep the actual browser resolution.
-export const profiles=[
+const desktop=[
  {title:'精细',people:0,size:0,shadowMap:0,samples:4,occlusion:2,bloom:2,detail:0,relief:2,reflections:1,mips:0,sharp:.77,look:0,exposure:1},
  {title:'平衡',people:1,size:1,shadowMap:1,samples:2,occlusion:1,bloom:1,detail:1,relief:1,reflections:1,mips:0,sharp:.77,look:0,exposure:1},
  {title:'流畅',people:2,size:2,shadowMap:2,samples:0,occlusion:0,bloom:0,detail:2,relief:0,reflections:0,mips:1,sharp:.53,look:0,exposure:1}
 ]
-export const controls=[
- ['size','画面上限',[[2,'720p'],[1,'900p'],[0,'1080p']]],
+// Mobile keeps edge smoothing in the colour pass. Keep the same texture
+// budget across presets so changes never require another KTX2 transcode.
+export const profiles=mobile?[
+ {...desktop[2],title:'精细',size:0,shadowMap:0,people:1,detail:1,bloom:1,sharp:.77},
+ {...desktop[2],title:'平衡',size:1,shadowMap:1,people:1},
+ {...desktop[2]}
+]:desktop
+const widths=mobile?[1280,1024,854]:[1920,1600,1280]
+const heights=mobile?[720,576,480]:[1080,900,720]
+const atlases=mobile?[1024,768,512]:[3072,2048,1024]
+const actorRadii=mobile?[68,52,39]:[106,83,58]
+const shadowRadii=mobile?[21,16,12]:[36,28,21]
+const options=[
+ ['size','画面上限',[2,1,0].map(i=>[i,heights[i]+'p'])],
  ['samples','边缘抗锯齿',[[0,'快速'],[2,'2×'],[4,'4×']]],
  ['shadowMap','日光阴影',[[2,'轻量'],[1,'标准'],[0,'清晰']]],
  ['occlusion','接触暗部',[[0,'关'],[1,'半分辨率'],[2,'全分辨率']]],
@@ -20,14 +34,20 @@ export const controls=[
  ['look','色调',[[0,'秋日'],[1,'自然'],[2,'高对比']]],
  ['exposure','画面亮度',[[.833,'−'],[1,'正常'],[1.22,'＋']]]
 ]
-export const budget={value:0}
+// Remove unsupported settings here so stale saved overrides cannot bring
+// expensive desktop rendering paths back when the page is reopened.
+const fixedOnMobile=['samples','occlusion','mips','relief','reflections']
+export const controls=mobile?options.filter(([key])=>!fixedOnMobile.includes(key))
+ .map(([key,title,list])=>[key,title,key==='bloom'?list.slice(0,2):list]):options
+export const budget={value:mobile?2:0}
 export function quality(renderer,initial,saved){
  const gl=renderer.getContext(),cap=renderer.capabilities
  let pick=initial,level=0,stat=[],lock=0,slow=0,last=0,rendered=0
  const maxSize=Math.min(cap.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
  const float=renderer.extensions.has('EXT_color_buffer_float')
  const active={},changes={},availability={
-  mips:!!(gl.getExtension('EXT_texture_compression_bptc')||gl.getExtension('WEBGL_compressed_texture_astc')||gl.getExtension('WEBGL_compressed_texture_s3tc'))&&maxSize>=2048,
+  mips:!!(gl.getExtension('EXT_texture_compression_bptc')||gl.getExtension('WEBGL_compressed_texture_astc')||
+   gl.getExtension('WEBGL_compressed_texture_s3tc')||(mobile&&gl.getExtension('WEBGL_compressed_texture_etc')))&&maxSize>=2048,
   float,maxSize,maxSamples:cap.maxSamples
  }
  function accepts(key,v){
@@ -35,7 +55,7 @@ export function quality(renderer,initial,saved){
   if(!row||!row[2].some(([n])=>n===v))return false
   if((key==='occlusion'||key==='bloom')&&v>0&&!float)return false
   if(key==='samples'&&v>cap.maxSamples)return false
-  if(key==='shadowMap'&&[3072,2048,1024][v]>maxSize)return false
+  if(key==='shadowMap'&&atlases[v]>maxSize)return false
   if(key==='mips'&&v===0&&!availability.mips)return false
   return true
  }
@@ -45,11 +65,11 @@ export function quality(renderer,initial,saved){
   if(!float)active.occlusion=active.bloom=0
   if(!availability.mips)active.mips=1
   active.samples=Math.min(active.samples,cap.maxSamples)
-  active.width=[1920,1600,1280][active.size]
-  active.height=[1080,900,720][active.size]
-  active.atlas=Math.min(maxSize,[3072,2048,1024][active.shadowMap])
-  active.actors=[106,83,58][active.detail]
-  active.shadow=[36,28,21][active.shadowMap]
+  active.width=widths[active.size]
+  active.height=heights[active.size]
+  active.atlas=Math.min(maxSize,atlases[active.shadowMap])
+  active.actors=actorRadii[active.detail]
+  active.shadow=shadowRadii[active.shadowMap]
   budget.value=active.detail
  }
  function override(key,v){
@@ -68,8 +88,9 @@ export function quality(renderer,initial,saved){
  // details or frame timings anywhere. Fixed profiles bypass the governor.
  let start=cores<=4||memory<4||maxSize<2048||cap.maxSamples<2?2:
   cores<=6||memory<=4||maxSize<3072||cap.maxSamples<4?1:0
+ if(mobile)start=cores<=4||memory<=4||maxSize<2048?2:1
  function update(n){
-  level=Math.max(maxSize<2048?2:maxSize<3072?1:0,n)
+  level=Math.max(maxSize<atlases[1]?2:maxSize<atlases[0]?1:0,n)
   merge()
   stat.length=0;slow=0;lock=0;last=0;rendered=0
  }
@@ -87,7 +108,7 @@ export function quality(renderer,initial,saved){
   stat.sort((a,b)=>a-b)
   const typical=stat[stat.length>>1]
   const high=stat[Math.floor(stat.length*.83)]
-  const floor=level===0?47:38,target=Math.min(fps||60,floor)
+  const floor=mobile?30:level===0?47:38,target=Math.min(fps||60,floor)
   const wait=1000/target
   if(typical>wait*1.15||typical>wait*.89&&high>wait*1.48)slow++
   else slow=0

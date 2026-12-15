@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mobile} from './platform.js'
 import {V,TAB,sstep,round} from './heroMesh.js'
 import {skin} from './heroUniform.js'
 const {cos,sin,abs,max,min,exp}=Math
@@ -7,8 +8,10 @@ const {cos,sin,abs,max,min,exp}=Math
 // orbital and nasal contours. Coordinates are millimetres at the centre.
 function painting(h,closed){
  const go=h===0,meg=h===1,yuji=h===2
- const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1152
+ const scale=mobile?.5:1
+ const canvas=document.createElement('canvas');canvas.width=2048*scale;canvas.height=1152*scale
  const g=canvas.getContext('2d')
+ g.scale(scale,scale)
  const skinTone=['#ffded2','#ffe0d0','#fbc6a0'][h]
  g.fillStyle=skinTone;g.fillRect(0,0,2048,1152)
  g.translate(1024,0);g.scale(4,4);g.lineJoin=g.lineCap='round'
@@ -96,7 +99,7 @@ function painting(h,closed){
    pen('M-26 203 L-26 207 M28 201 L28 204',ink,.79)
  }
  if(!go)pen('M-9 222 Q-2 224 9 221',rose,.9)
- const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=mobile?2:4
  return tex
 }
 

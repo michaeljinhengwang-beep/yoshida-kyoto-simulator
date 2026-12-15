@@ -5,6 +5,8 @@
   "main": "src/main.js",
   "scripts": {
     "build": "node build.cjs play",
+    "build:pages": "node build.cjs play && node build.cjs webmobile && node pages.cjs",
+    "test:mobile": "node build.cjs touchqa && node qa/mobile.cjs",
     "test": "node build.cjs qa && node qa/v4/check.cjs"
   },
   "keywords": [],

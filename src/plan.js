@@ -16,7 +16,14 @@ export function mapDraw(el,c,world,pos,yaw,stamp,goal,mini){
  const points=[]
  if(!mini)world.views.forEach(([label,x,z],i)=>{
    let u=X(x),v=Z(z)
-   while(points.some(p=>Math.hypot(p.u-u,p.v-v)<43))v-=44
+   const free=(a,b)=>a>=23&&a<=w-23&&b>=23&&b<=h-23&&!points.some(p=>Math.hypot(p.u-a,p.v-b)<43)
+   if(!free(u,v)){
+    // Search around the actual location so labels cannot climb out of the map.
+    slots: for(let r=1;r<=5;r++)for(let j=0;j<r*8;j++){
+     const a=j*Math.PI/(4*r),U=u+Math.sin(a)*r*46,V=v-Math.cos(a)*r*46
+     if(free(U,V)){u=U;v=V;break slots}
+    }
+   }
    points.push({u,v,i})
    ctx.strokeStyle='#163c3799';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(x),Z(z));ctx.lineTo(u,v);ctx.stroke()
    circle(u,v,20,'#154746');ctx.font='bold 21px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#fffce6';ctx.fillText(i+1,u,v+7)
