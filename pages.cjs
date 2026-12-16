@@ -24,7 +24,7 @@ function pack(input){
  const end=bytes.indexOf('</script>',start)
  assert(start>0 && credits>end && end-start>1e6,input+' must be built first')
  const head=bytes.toString('utf8',0,start),tail=bytes.toString('utf8',end+9)
- assert(head.includes('吉田的秋天 IV · 公开版'),'Expected a public build in '+input)
+ assert(head.includes('每周三，鸭川见 · 第一学期'),'Expected a public build in '+input)
  const files=[]
  let size=0
  for(let at=start+8;at<end;at+=step){
@@ -243,7 +243,7 @@ const page=head
  .replace(/<meta name="viewport" content="([^"]*)">/, (tag,content)=>content.includes('viewport-fit=')?tag:
     '<meta name="viewport" content="'+content+',viewport-fit=cover">')
  .replace('</style>',()=>'</style>'+styles)
- .replace('<div id="status">准备秋季学期</div>',banner)
+ .replace('<div id="status">准备吉田校区</div>',banner)
  .replace('<title>', '<link rel="icon" href="data:,"><title>')
  +packs+'<script>'+boot+'</script>'+tail
 assert(page.includes('id="again"')&&page.includes('id="credits"')&&page.length<1e6)

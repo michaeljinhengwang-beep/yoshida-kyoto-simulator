@@ -69,6 +69,7 @@ async function run(){
   if(!live)await p.context().setOffline(true)
   await p.goto(live?'https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/':pathToFileURL(path.resolve(touch?'dist/touch.html':'dist/京都大学模拟器.html')).href,{waitUntil:'domcontentloaded',timeout:70000})
   await p.locator('#loading').waitFor({state:'hidden',timeout:155000})
+  if(touch)await p.locator('#freeWalk').tap();else await p.locator('#freeWalk').click()
   console.log(mode,'loaded')
   const hit=async(k,selector)=>touch?p.locator(selector||'#moves button[data-move="'+k+'"]').tap({timeout:14000}):p.keyboard.press(k.toLowerCase())
   const wait=t=>p.waitForTimeout(t)

@@ -25,6 +25,9 @@ import {makeStudent} from './student.js'
 import {quality} from './quality.js'
 import {visibility} from './visibility.js'
 import campus from './campus.js'
+import {semester} from './semester.js'
+let term=null
+import {libAt} from './upperLibrary.js'
 import kiyo from './kiyo.js'
 import inari from './inari.js'
 import {rideScene,stops,connections,stationFor} from './transit.js'
@@ -155,12 +158,15 @@ function person(v,x,y,z,a,sit=false){
  const p=spawn(v);p.root.position.set(x,y,z);p.root.rotation.y=-a;p.seated=sit
  p.update(.5,{seated:sit,time});cast.push(p);scene.add(p.root);clearDaylight?.actor?.(p.root);return p
 }
-function go(x,z,a,p=0){
+function go(x,z,a,p=0,level){
  pad?.reset()
  combat?.reset();trail=null;flight=landing=false;launch=null;if(forced)first=forced=false
- const valid=(x,z)=>!c.solid(x,z,.225)&&(world.walkable?.(x,z)??true)&&!physics.hit(x,world.height(x,z),z,headroom())&&!occupied(x,world.height(x,z),z,true)
+ const valid=(x,z)=>{
+  const y=world.height(x,z,level)
+  return surfaceOK(x,z,y)&&!physics.hit(x,y,z,headroom())&&!occupied(x,y,z,true)
+ }
  if(!valid(x,z))outer:for(let r=.22;r<5;r+=.22)for(let j=0;j<24;j++){const X=x+r*cos(j*PI/12),Z=z+r*sin(j*PI/12);if(valid(X,Z)){x=X;z=Z;break outer}}
- elevation=ground=world.height(x,z);P.set(x,ground,z)
+ elevation=ground=world.height(x,z,level);P.set(x,ground,z)
  yaw=heading=a;pitch=p;boom=zoom=idx===2?3.95:4.58;air=false;vx=vz=vy=0
  armLength=Infinity;closeUp=false;shadowTick=-1;dirty=true;nearest=null;manual=null
 }
@@ -183,6 +189,7 @@ function visit(i=0,view=0){
  text('#where',names[i]);text('#region',codes[i]);hudUpdate()
 }
 function occupied(x,y,z,absolute=false){
+ if(term?.hold(x,y,z,P))return true
  for(const a of cast)if(a!==player&&!a.dead){
   const p=a.root.position
   if(abs(p.y-y)>1.58)continue
@@ -191,15 +198,15 @@ function occupied(x,y,z,absolute=false){
  }
  return false
 }
-function surfaceOK(x,z){
- return !c.solid(x,z,.226)&&(!world.walkable||world.walkable(x,z))
+function surfaceOK(x,z,ref=ground){
+ return (world.stacks?.afloat(x,z,ref)||!c.solid(x,z,.226))&&(!world.walkable||world.walkable(x,z))
 }
 function canGo(x,z,from){
  if(combat?.inDomain)return hypot(x-combat.origin.x,z-combat.origin.z)<9.3
  const [a,b,d,e]=world.bounds
  if(x<a||z<b||x>d||z>e)return false
  const g=world.height(x,z,flight?P.y:from),feet=flight?P.y:air?max(P.y,g):g
- if(!flight&&(!surfaceOK(x,z)||abs(g-from)>=.49))return false
+ if(!flight&&(!surfaceOK(x,z,g)||abs(g-from)>=.49))return false
  if(flight&&feet<g-.09)return false
  if(occupied(x,feet,z))return false
  return !physics.hit(x,feet,z,headroom(),.226,flight?.033:.289)
@@ -326,8 +333,9 @@ function paintWorld(){
  if(selection&&c.group.visible)selection.restore()
 }
 function draw(dt){
- time+=dt;clock+=dt*.28
- if(clock>=1079)clock=480
+ time+=dt
+ if(term?.active&&!ride)clock=term.time
+ else{clock+=dt*.28;if(clock>=1079)clock=480}
  if(practice){practice.tick(dt,time);idle()}
  else if(!ride){combat?.tick(dt,yaw);if(mobile)fitView();move(dt);combat?.project()}
  else{
@@ -348,6 +356,8 @@ function draw(dt){
    }
   }else{a.owed=0;a.began=false}
  }
+ if(c.mathBoard)c.mathBoard.visible=!!term?.active
+ term?.roam(dt,P,idx===0&&!ride&&!practice&&!combat?.inDomain&&!combat?.cinematic)
  spawn.costumes.adjust(cast,player,preset.active.people,camera)
  if(!combat?.inDomain&&!combat?.cinematic)for(const fn of c.anim)fn(time,dt,camera)
  if(sun.visible&&!combat?.cinematic&&!(combat?.inDomain&&profile<=11)){
@@ -364,6 +374,10 @@ function draw(dt){
 function loop(t){
  requestAnimationFrame(loop)
  if(DEBUG&&window.qa?.manual){last=t;return}
+ if(term?.blocked()){
+  if(!document.hidden&&!busy)term.frame(t)
+  last=t;pacing.reset(t);return
+ }
  if(document.hidden||busy||mode&&!dirty){last=t;pacing.reset(t);return}
  if(!pacing.ready(t,document.hasFocus()||DEBUG?ride||t-lastInput<4500?limit:15:6,dirty))return
  const dt=min(.075,Math.max(0,t-last)*.001)
@@ -379,13 +393,23 @@ function hudUpdate(){
  text('#balance','¥ '+wallet)
  if(ride||combat?.inDomain||combat?.cinematic)return
  const d=s=>hypot(s.x-P.x,s.z-P.z)
+ const room=world.stacks?.where(P.x,P.z,ground)
+ if(idx===0){
+  text('#where',room?'附属图书馆 · '+room.n+'F':names[0])
+  text('#region',room?'吉田　 /　 MAIN LIBRARY':codes[0])
+ }
  nearest=null
  for(const s of c.spots)if(!flight&&d(s)<s.radius&&abs(s.y-1.5-ground)<2.2&&(!nearest||d(s)<d(nearest)))nearest=s
- let id=manual||tasks[idx].find(id=>!stamp.has(id));goal=c.spots.find(s=>s.id===id)
+ if(!flight&&idx===0&&term?.nearby)nearest=term.nearby
+ const calendar=term?.active&&idx===0&&!manual
+ const id=manual||(calendar?term.goal():tasks[idx].find(id=>!stamp.has(id)))
+ goal=c.spots.find(s=>s.id===id)
  $('#stroll').hidden=idx!==2||!trail&&!((P.x-464)**2+(P.z-28)**2<52**2);text('#stroll',trail?(mobile?'停步':'R　停步'):(mobile?'参道漫步':'R　沿千本鸟居漫步'))
  use.hidden=!nearest
  if(nearest)use.innerHTML=nearest.vendor?.dead?'暂停营业　·　'+nearest.title:'<kbd>E</kbd>'+nearest.action+'　'+nearest.title
- text('#task',goal?goal.action+' · '+goal.title+'　'+Math.ceil(d(goal))+' m':'本区旅印已集齐')
+ text('#task',goal?goal.action+' · '+goal.title+'　'+Math.ceil(d(goal))+' m':calendar?term.storyPrompt():'本区旅印已集齐')
+ $('#objective').hidden=calendar&&(term.august||(!goal&&!term.storyPrompt()))
+ $('#arrow').hidden=calendar&&!goal
  $('#arrow').style.transform='rotate('+(goal?atan2(goal.x-P.x,P.z-goal.z)-yaw:0)+'rad)'
  text('#arrow',goal?'↑':'✓')
  mapDraw($('#mini'),c,world,P,yaw,stamp,goal,true)
@@ -417,6 +441,16 @@ function button(parent,title,action,cl='',primary=false){
 function line(parent=paper,cl='row'){const e=document.createElement('div');e.className=cl;parent.append(e);return e}
 function para(s){const p=document.createElement('p');p.textContent=s;paper.append(p)}
 function option(n,t,d){return '<em>'+n+'</em><b>'+t+'</b><i>'+d+'</i>'}
+function lift(){
+ panel('lift','京都大学附属図書館　/　EV','附属图书馆')
+ para('从电梯出来往里走，可沿后楼梯往返三层。正门旁的楼梯通往二楼。')
+ for(const [i,t] of ['学習室24、期刊与学习共享空间','开架、文库本与靠窗阅览席','共同研究室、媒体共享空间与安静区'].entries()){
+  button(paper,option((i+1)+'F',t,'→'),()=>{
+    close();go(...libAt(14.598,-19.37,-1.04,-.034,i+1));hudUpdate()
+  },'choice')
+ }
+ button(line(),'继续步行',close,'go')
+}
 function atlas(){
  panel('map','CAMPUS GUIDE　 /　 0'+(idx+1),'步行地图',true)
  const tabs=line()
@@ -447,7 +481,10 @@ function interact(){
  if(!nearest){journal();return}
  const s=nearest
  if(s.id==='bus'){board();return}
+ if(s.id.startsWith('lift')){lift();return}
+ if(idx===0&&term?.interact(s.id))return
  if(s.id==='basket'){offerPractice();return}
+ if(s.id==='signup'){term.front();return}
  if(s.vendor?.dead){toast(mobile?'店员已死亡，在地图中重新进入本区可恢复营业':'店员已死亡　·　按 '+(idx+1)+' 重新进入本区后恢复营业');return}
  if(s.items){shop(s);return}
  const complete=(mins=4,msg='')=>{
@@ -576,7 +613,7 @@ function switcher(){
    if(flight&&launch)go(...launch)
    combat?.dispose();combat=null
    profile=v;save();cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
-   if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw)
+   if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw,pitch,ground)
    player=person(profile,P.x,P.y,P.z,heading);spawn.costumes.refresh();attachCombat();close();first=false
    toast(mobile?(v>=10?'点按术式施放，右侧滑动瞄准':'左侧移动，右侧滑动转向'):v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
  }
@@ -607,6 +644,7 @@ function pause(){
  if(combat?.cinematic)button(r,'跳过演出',()=>{combat.press('Space',yaw);close()})
  if(combat?.inDomain)button(r,'解除领域',()=>{combat.press('G',yaw);close()})
  if(!ride&&!combat?.inDomain&&!combat?.cinematic){
+  button(r,term?.active?'P　手机日程':'第一学期 · 每周三，鸭川见',()=>{close();term.open()})
   if(flight&&mobile)button(r,'返回起飞点',()=>{close();press('KeyZ')})
   if(mobile){button(r,'步行地图',atlas);button(r,'乘车',()=>board());button(r,'切换角色',switcher);button(r,'旅印',journal);button(r,'行囊',bag)}else{
   button(r,'M　步行地图',atlas);button(r,'B　乘车',board);button(r,'C　切换角色',switcher);button(r,'旅印',journal);button(r,'I　行囊',bag)
@@ -697,6 +735,7 @@ function press(k){
  if(k==='Space'&&!air&&!flight){vy=5.38;air=true}
 }
 addEventListener('keydown',e=>{
+ if(term?.keydown(e))return
  if(e.altKey||e.metaKey||e.ctrlKey)return
  if(e.code==='F3'){e.preventDefault();if(!e.repeat){idle();monitor.toggle();dirty=true}return}
  if(e.code==='Space'||e.code.startsWith('Arrow')||e.code==='Enter')e.preventDefault()
@@ -707,13 +746,13 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys.delete(e.code);practice?.key(e.code,false)})
 addEventListener('blur',()=>{keys.clear();practice?.key('Space',false)})
 addEventListener('focus',idle)
-document.addEventListener('visibilitychange',()=>combat?.pause(!!mode||document.hidden))
+document.addEventListener('visibilitychange',()=>combat?.pause(!!mode||!!term?.blocked()||document.hidden))
 function unlockSound(){if(!document.hidden)combat?.wake()}
 for(const type of ['pointerdown','pointerup','touchend','click','keydown','pageshow'])
  addEventListener(type,unlockSound,{capture:true,passive:true})
 if(mobile){
  pad=touchControls({canvas,hud,press,idle,
-  blocked:()=>!!(busy||practice||mode||ride||combat?.cinematic),
+  blocked:()=>!!(term?.blocked()||busy||practice||mode||ride||combat?.cinematic),
   turn(dx,dy){yaw+=dx;pitch=clamp(pitch+dy,-1.05,1.04)},
   zoom(step){first=false;zoom=clamp(zoom+step,1.22,6.96)}
  })
@@ -739,7 +778,36 @@ async function init(){
  await compose.prime(scene,camera,view=>selection.select(view,sun,preset.active.detail),()=>selection.restore())
  if(lost)return
  draw(0);busy=false;$('#loading').hidden=true
- if(DEBUG)window.qa={costumes:spawn.costumes,secondaryStats,monitor,optics,displayChange,compose,scanInfo,preset,setGraphics,renderer,scene,sun,pacing,skyStats,visit,snap(x,y,z,yaw,pitch){busy=true;camera.position.set(x,y,z);camera.rotation.set(pitch,-yaw,0,'YXZ');player.root.visible=false;contact.visible=false;for(const f of c.anim)f(time,0,camera);sun.target.position.set(x,y,z);sun.position.set(x+50,y+76,z+47);renderer.shadowMap.needsUpdate=true;sky.position.copy(camera.position);paintWorld()},paintWorld,cull(yes){culling=yes;if(!yes)selection?.release()},resume(){busy=false;dirty=true;idle()},stats(){return {...renderer.info.memory,heap:performance.memory?.usedJSHeapSize}},go,pause,atlas,depart,board,connections,press,draw,keys,setyaw(a){yaw=a},get(){return {selection,idx,world,c,crowd,P,air,yaw,camera,player,trail,cast,move,profile,physics,flight,combat,wallet,inventory,practice,frameNumber,render:renderer.info.render,ground,mode,ride,transit,nearest,stamp}}}
+ term=semester({
+  renderer,scene,student:()=>spawn(0),world:()=>world,notify:toast,press,
+  busy:()=>!!(mode||practice||busy||ride||combat?.cinematic||combat?.inDomain),
+  campus(){if(idx!==0||ride)visit(0)},
+  warp(...at){go(...at);first=false;hud.hidden=false},
+  lock(){keys.clear();pad?.reset();combat?.pause(true);dirty=true},
+  release(hour){
+   keys.clear();pad?.reset();combat?.pause(document.hidden)
+   if(hour!=null)clock=hour;else if(clock>1079)clock=558
+   light();dirty=true;hold=0;idle();last=performance.now()
+  },
+  filmFrame(cam,dt,night,render){
+   if(c.mathBoard)c.mathBoard.visible=true
+   time+=dt;player.root.visible=false;contact.visible=false
+   for(const a of cast){
+    if(a===player||a.dead){a.root.visible=false;continue}
+    a.root.visible=a.root.position.distanceToSquared(cam.position)<900
+    if(a.root.visible)a.update(dt,{time,seated:a.seated,speed:a.walk?.(time,dt)??0})
+   }
+   for(const fn of c.anim)fn(time,dt,cam)
+   airUniforms.hour.value=night?1:smoothEvening(clock)
+   if(sun.visible){followLight(sun,cam.position);renderer.shadowMap.needsUpdate=true}
+   sky.position.copy(cam.position);clearDaylight?.focus?.(cam.position)
+   if(selection&&c.group.visible)selection.select(cam,sun,preset.active.detail,culling)
+   render()
+   if(selection&&c.group.visible)selection.restore()
+  }
+ })
+ term.front()
+ if(DEBUG)window.qa={term,costumes:spawn.costumes,secondaryStats,monitor,optics,displayChange,compose,scanInfo,preset,setGraphics,renderer,scene,sun,pacing,skyStats,visit,snap(x,y,z,yaw,pitch){busy=true;camera.position.set(x,y,z);camera.rotation.set(pitch,-yaw,0,'YXZ');player.root.visible=false;contact.visible=false;for(const f of c.anim)f(time,0,camera);sun.target.position.set(x,y,z);sun.position.set(x+50,y+76,z+47);renderer.shadowMap.needsUpdate=true;sky.position.copy(camera.position);paintWorld()},paintWorld,cull(yes){culling=yes;if(!yes)selection?.release()},resume(){busy=false;dirty=true;idle()},stats(){return {...renderer.info.memory,heap:performance.memory?.usedJSHeapSize}},go,pause,atlas,depart,board,connections,press,draw,keys,setyaw(a){yaw=a},get(){return {selection,idx,world,c,crowd,P,air,yaw,camera,player,trail,cast,move,profile,physics,flight,combat,wallet,inventory,practice,frameNumber,render:renderer.info.render,ground,mode,ride,transit,nearest,stamp}}}
  last=performance.now();idle();requestAnimationFrame(loop)
 }
 init().catch(e=>{console.error(e);if(mobile)mobileError('启动未完成，请关闭其他页面后重新加载');else fail(e.message)})

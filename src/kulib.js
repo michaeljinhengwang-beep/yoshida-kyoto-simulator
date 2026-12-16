@@ -19,11 +19,7 @@ export function mainLibrary(c,L,M,t){
  const wing={...skin,color:0xa3694b,inset:.298}
  const belt={...skin,blind:.422,lit:.288}
  rect(0,-20.55,51.11,41.1,'#af775b')
- // A separate shell around the upper lobby prevents the original opaque
- // backing from intersecting the first stack or its entrance.
- b(0,9.002,-23.99,50.872,8.641,34.097,tile)
- for(let s of S)b(s*15.789,8.932,-3.411,19.245,8.471,7.135,tile)
- b(12.727,8.351,-46.671,25.62,7.801,11.31,tile)
+ // The public reading rooms now fill the shell behind the windows.
  b(0,16.093,-20.55,51.09,6.771,41.083,tile)
  b(0,H-.149,-20.551,51.772,.255,41.83,cap)
  b(0,H+.017,-20.549,51.354,.198,41.28,'copper')
@@ -55,7 +51,7 @@ export function mainLibrary(c,L,M,t){
   g.side(-d*s,.05,root,-1.704,0,'mosaic',pebble,s<0,.813,.639)
   g.side(d*s,.05,root,-1.704,0,'mosaic',ceramic,s>0,.999,.938)
   f.bl(0,-.825,d*2,1.68)
-  c.screen(...f.p(0,-.274),d*2-.157,f.a,.162,root-.138)
+  c.screen(...f.p(0,-.274),d*2-.157,f.a,.162,4.418)
   front.side(25.832*s,root,H,-3.26,.002,'mosaic',ceramic,s>0,.947,.969)
   const side=sub(s*25.96,-20.588,s*Q),wall=e(side)
   const bays=Array.from({length:6},(_,i)=>[(i-2.5)*6.324,5.433])
@@ -69,7 +65,7 @@ export function mainLibrary(c,L,M,t){
    side.cy(j*19.83,9.735,.101,.073,.081,19.491,0x69554b,7)
   }
   side.bl(0,-.235,41.193,.417)
-  c.screen(...side.p(0,-.251),41.071,side.a,.123,H-.115)
+  c.screen(...side.p(0,-.251),41.071,side.a,.123,4.418)
  }
  function rear(f,w,h,top=0,entry=false){
    const g=e(f)
@@ -97,8 +93,7 @@ export function mainLibrary(c,L,M,t){
  rear(sub(12.747,-52.783,PI),25.799,3)
  rear(sub(-.486,-46.994,-Q),11.412,3)
  rear(sub(25.988,-46.994,Q),11.412,3)
- // Two visible reading floors behind the recessed curtain wall. Static
- // bookcases, ceilings and strip lights are visible at oblique angles.
+ // The real reading desks are visible through the lobby glazing.
  const film=new T.MeshPhongMaterial({color:0x536771,specular:0x91a7b6,shininess:102,opacity:.324,transparent:true,depthWrite:false})
  film.userData.noShadow=true;owned.push(film)
  const sheet=new T.PlaneGeometry(12.011,8.781)
@@ -109,36 +104,6 @@ export function mainLibrary(c,L,M,t){
  b(0,4.031,.681,12.377,.125,1.518,metal)
  for(let i=-3;i<=3;i++)b(1.993*i,8.527,1.327,.097,8.916,.136,metal)
  for(let j=0;j<11;j++)b(0,4.234+j*.87,1.339,12.092,.063,.159,j===0?0x1a2126:dark)
- for(let i=0;i<2;i++){
-  let y=i===0?4.562:8.894
-  b(0,y+1.977,-6.566,12.173,4.45,.284,0x625146)
-  b(0,y-.034,-2.818,12.321,.203,7.938,i?0x5a4735:0x514237)
-  b(0,y+4.129,-2.658,12.512,.221,7.936,0x534c42)
-  for(let j=-3;j<=3;j++){
-   let x=1.645*j
-   b(x,y+3.962,-2.663,.108,.099,7.354,lights)
-   for(let k of [-1.172,-3.426,-5.685])b(x,y+3.917,k,.137,.05,.17,dark)
-  }
-  for(let j=-2;j<=2;j++){
-   let x=2.167*j
-   b(x,y+1.205,-5.227,2.204,2.408,.69,0x453728)
-   for(let k=0;k<4;k++){
-    let v=y+.362+k*.521
-    b(x,v-.209,-4.923,2.135,.053,.614,0x907860)
-    for(let l=0;l<7;l++){
-     let h=.258+.173*r()
-     b(x+(l-3)*.265,v-.189+h/2,-4.763,.236,h,.23,[0x694836,0x7a493c,0x665c4e,0x666b4c,0xb09972,0x3f474b][Math.floor(r()*6)])
-    }
-   }
-  }
-  b(0,y+.968,-.399,11.785,.076,.916,0x6c5946)
-  for(let j=-3;j<=3;j++){
-    b(j*1.573,y+.517,-.51,.103,.909,.623,iron)
-    b(j*1.573+.4,y+1.238,-.121,.286,.415,.153,0x976a49)
-    b(j*1.573,y+.743,-1.564,.722,.817,.106,0x293335)
-  }
-  for(let s of S)b(s*6.088,y+1.893,-2.814,.202,4.286,8.144,0x775642)
- }
  for(let s of S){
   b(s*4.37,2.289,-.113,3.293,3.169,.216,glass[1])
   bl(s*4.372,-.136,3.412,.339)

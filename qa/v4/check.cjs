@@ -15,6 +15,7 @@ await p.waitForFunction(()=>window.qa||document.querySelector('#status').textCon
 if(!await p.evaluate(()=>!!window.qa))throw Error(await p.textContent('#status'))
 
 
+await p.locator('#freeWalk').click()
 const results=await p.evaluate(()=>{
  const check=(ok,why)=>{if(!ok)throw new Error(why)}
  const advance=n=>{for(let i=0;i<n;i++)qa.draw(.05)}

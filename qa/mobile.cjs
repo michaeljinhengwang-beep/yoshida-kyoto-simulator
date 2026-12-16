@@ -35,6 +35,7 @@ const testSite=process.argv[2]==='site',live=process.argv[2]==='live'||testSite,
  await p.goto(testSite?'https://localhost/yoshida-kyoto-simulator/':live?'https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/':pathToFileURL(path.resolve('qa/touch.html')).href,{waitUntil:'domcontentloaded',timeout:65000})
  if(live){await wait(510);await shot('load')}
  await p.locator('#loading').waitFor({state:'hidden',timeout:165000})
+ await tap('#freeWalk')
  assert.equal(await p.locator('html.mobile #stick').count(),1)
  if(!live)await p.evaluate(()=>qa.manual=true)
  else{

@@ -1,3 +1,4 @@
+import {diningRoom,dining,notice} from './camphora.js'
 import {seimon} from './seimon.js'
 // Yoshida main campus. Local ENU from the main gate, 35.0253874 N 135.7808942 E.
 // Footprints, landscaping and lane traces adapted from © OpenStreetMap contributors, ODbL.
@@ -12,6 +13,8 @@ import {hardscape} from './hardscape.js'
 import {academics} from './academic.js'
 import {yards} from './autumn.js'
 import * as T from 'three';
+import {analysisBoard,finishes} from './folio.js'
+import {upperLibrary} from './upperLibrary.js'
 import {libraryRooms} from './campusLibrary.js';
 import {izumidono} from './izumi.js'
 import {westCampus} from './campusWest.js';
@@ -570,8 +573,9 @@ export default function build(c) {
     f.bl(0,0,.53,.52);
     occlude(f,0,y+.034,0,1.07,.982)
   }
+  const mill=finishes(c)
   function desk(f,x,z,w,y=.7){
-    f.b(x,y+.75,z,w,.087,.923,honey);f.b(x,y+.629,z,w-.076,.15,.77,oak);
+    f.b(x,y+.75,z,w,.087,.923,mill.oak);f.b(x,y+.629,z,w-.076,.15,.77,mill.walnut);
     for(let s of both)f.b(x+s*(w/2-.151),y+.301,z,.103,.609,.766,umber);f.bl(x,z,w,.854);
     occlude(f,x,y+.036,z,w*1.38,1.596,true)
   }
@@ -587,7 +591,7 @@ export default function build(c) {
     for(let j=0;j<30;j++)b(0,.7009,-6.1-j,19.7,.0014,.008,0x817c71);
     for(let s of both){
       b(s*9.84,3.02,-20.79,.168,4.65,29.87,trim);
-      b(s*9.72,1.22,-20.79,.129,1.15,29.87,oak);
+      b(s*9.72,1.22,-20.79,.129,1.15,29.87,mill.walnut);
       for(let h of [1.807,.824,4.98])b(s*9.67,h,-20.79,.165,.118,29.87,umber);
       b(s*6.11,3.01,-6.14,7.35,4.62,.091,trim);
       b(s*6.11,1.22,-6.2,7.35,1.13,.15,oak);
@@ -619,7 +623,7 @@ export default function build(c) {
     b(0,2.68,-35.15,10.17,2.27,.22,umber);b(0,2.68,-35,9.96,2.085,.18,0x24433a);
     b(0,1.59,-34.91,10.15,.086,.34,brass);
     text('日本近代建築史   │   京都の大学建築\n武田五一     1872 – 1938\n京都帝国大学   ▫   1925',0,2.768,-34.88,7.49,1.42,'#eeeedd');
-    desk(H,0,-33.12,2.91);book(H,-.87,1.5,-33.16,1);
+    analysisBoard(c,H);desk(H,0,-33.12,2.91);book(H,-.87,1.5,-33.16,1);
     for(let i of [-1,0,1])for(let k=0;k<3;k++){
       const x=5.51*i,z=-30.9+k*2.24;
       desk(H,x,z,3.84);
@@ -668,9 +672,11 @@ export default function build(c) {
   interior();
 
   const fabric=masonry(c,owned)
+  let stacks
   function library(){
     mainLibrary(c,L,fabric,{owned,frame,tree,lights,occlude,ash,slate,paving,trim,french,bronze,glass,pine})
     libraryRooms(c,L,{occlude,owned,french,glass,brass,pine,honey,oak,ash,granite,slate,marble,trim,lights,bronze,cream,ink,book});
+    stacks=upperLibrary(c,L,{occlude,book,marble,trim,granite,slate,ash,lights,cream})
     for(let s of both)path([L.p(0,7.38),L.p(3.427*s,5.358),L.p(3.427*s,2.685),L.p(0,1.537),L.p(0,-6.37)],1.673,'#eee2c6');
   }
   library();
@@ -693,12 +699,9 @@ export default function build(c) {
   }
   function cafe(){
     let C=frame(-30.011,-11.949,PI+.019),{b,bl,text}=C;
-    mass(C,0,-7.16,29.253,13.968,4.358,terra);
+    diningRoom(c,C,{terra,trim,marble,slate,honey,pine,cream,lights,clay,occlude})
     b(0,4.571,-7.098,30.872,.473,15.99,umber);
     b(0,4.927,-7.098,30.441,.292,15.52,'copper');
-    b(0,2.052,-.131,27.89,3.437,.282,french);b(0,.412,.047,28.39,.509,.311,oak);
-    for(let j=-10;j<=10;j++)b(j*1.346,2.126,.063,.115,3.592,.232,oak);
-    b(0,3.13,.079,28.316,.098,.243,oak);
     b(0,3.841,.811,28.908,.162,1.863,0x39554a,0,0,.156);
     b(0,3.541,1.699,28.905,.328,.13,0x3e5b48);
     text('C A M P H O R A',0,4.521,.94,6.61,.48,gold);
@@ -804,6 +807,8 @@ export default function build(c) {
     f.bl(0,0,1.761,n*.795)
   }
   campusSign(-55.8,-51.2,.947);campusSign(33.4,-28.6,-.792);campusSign(5.1,-9.4,-.683);
+  const poster=frame(7.274,-7.631,-.683)
+  notice(c,poster,board)
   for(let [x,z,a] of [[-20,-35,.845],[-22,-40,1.38],[-20,-45,1.581],[15,-38,-1.23],[16,-43,-1.683],[17,-48,-1.997],[-23,-56,.081],[17,-56,.018],[-79,-91,.1],[-79,-133,1.529],[36,-18,PI],[15,-11,-Q]])bench(x,z,a);
   for(let p of [[-3.42,-5.781,5.667],[5.815,-6.25,5.746],[-13,-27.441],[-19.65,-46.41],[15.78,-34.22],[16.879,-45.887],[22,-56],[-27,-55.71],[-46,-44.8],[-61.3,-76],[-74.78,-91.96],[-75.782,-119],[-76.31,-143.3],[-70,-155],[43,-59],[52,-82],[54,-112],[-5.52,7.48],[23,5.85],[-52,6.23],[-82,6.36],[-119,6.67],[-151,6.98],[-179,7.059],[-201.286,5.964],[-201.33,27.851],[-201.641,52.671]])lampPost(...p);
   const trees=[
@@ -1083,6 +1088,10 @@ export default function build(c) {
   }
   const onLawn=typeof window==='undefined'?()=>false:yards(c,greens,trees,owned)
   function height(x,z,reference){
+    if(x< -89&&x> -148&&z< -94&&z> -151){
+      const h=stacks.localY(...L.inv(x,z),reference)
+      if(h!=null)return h
+    }
     if(x< -44&&x> -72&&z< -8&&z> -13){const v=yard.health.height(x,z);if(v!==null)return v}
     if(x>96&&x<115&&z < -253){const y=north.level(x,z);if(y!==null)return y}
     if(x< -177&&z< -180){const u=west.gym.level(x,z,reference);if(u!==null)return u}
@@ -1102,7 +1111,7 @@ export default function build(c) {
     return onLawn(x,z)?.086:z>10||x< -195?.036:.064;
   }
   const spawn=[.12,6.61,-.04], transit=[-202.5,59.7,0];
-  return {spawn,sports:west.gym.sports,bounds:[-353,-361,308,68],height,transit,walkable:(x,z)=>(x>=-221||z<=-80||z<=12&&x>=-275)&&(x<254-z*.152)&&(x<143||z<=33),views:[
+  return {spawn,stacks,sports:west.gym.sports,bounds:[-353,-361,308,68],height,transit,walkable:(x,z)=>(x>=-221||z<=-80||z<=12&&x>=-275)&&(x<254-z*.152)&&(x<143||z<=33),views:[
     ['京都大学正门',...spawn],
     ['楠树与钟楼',13.673,-24.581,-.452],
     ['钟楼纪念馆',-12.343,-51.454,.706],
@@ -1113,7 +1122,7 @@ export default function build(c) {
     ['京大正门前站',...transit],
     ['附图 · 开架阅览区',...L.p(13.111,-6.836),-1.339],
     ['附图 · 学习共享空间',...L.p(2.098,-26.153),-1.376],
-    ...west.views,north.views[0],yard.exhibit.view,...north.views.slice(1),...academic.views,['体育馆 · 主场',...west.gym.hall],['西部构内 · 连桥',...west.gym.bridge],['体育实习 · 投篮',...west.gym.sports.world(0,0,-4.421).filter((q,i)=>i!==1),-west.gym.sports.angle,.135],villa.view,...yard.views,['法经本馆 · 西翼',-53.811,-94.178,.064,.347],['法经本馆 · 东翼',43.276,-101.021,-.157,.341],['百周年纪念馆 · 北庭',-18.721,-138.485,2.592,.301],['纪念馆 · 侧厅',-34.85,-115.863,1.763,.239],['旧建筑学教室 · 南廊',209.289,-261.887,-.043,.239],['旧建筑学教室 · 北庭',211.497,-302.104,-2.992,.197],...yard.shien,...yard.history
+    ...west.views,north.views[0],yard.exhibit.view,...north.views.slice(1),...academic.views,['体育馆 · 主场',...west.gym.hall],['西部构内 · 连桥',...west.gym.bridge],['体育实习 · 投篮',...west.gym.sports.world(0,0,-4.421).filter((q,i)=>i!==1),-west.gym.sports.angle,.135],villa.view,...yard.views,['法经本馆 · 西翼',-53.811,-94.178,.064,.347],['法经本馆 · 东翼',43.276,-101.021,-.157,.341],['百周年纪念馆 · 北庭',-18.721,-138.485,2.592,.301],['纪念馆 · 侧厅',-34.85,-115.863,1.763,.239],['旧建筑学教室 · 南廊',209.289,-261.887,-.043,.239],['旧建筑学教室 · 北庭',211.497,-302.104,-2.992,.197],...yard.shien,...yard.history,...stacks.views,['正门 · 学生公告栏',...poster.p(.122,2.082),-poster.a,-.09],['楠树餐厅 · 窗边座',...dining(.41,-1.514,.628)]
   ]};
 }
 

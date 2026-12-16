@@ -1,8 +1,23 @@
-# 京都大学模拟器 · 吉田的秋天 IV
+# 京都大学模拟器 · 每周三，鸭川见
 
-**[打开网页直接游玩](https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/)**　·　[下载第四版桌面离线包](https://github.com/michaeljinhengwang-beep/yoshida-kyoto-simulator/releases/download/v4.0.0/Yoshida-Kyoto-IV.html)
+**[打开网页直接游玩](https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/)**　·　[旧版本存档 · 第四版离线包](https://github.com/michaeljinhengwang-beep/yoshida-kyoto-simulator/releases/download/v4.0.0/Yoshida-Kyoto-IV.html)
 
-在支持 WebGL 2 和 gzip 流解压的浏览器中打开。手机首次约需载入 58 MB，桌面约 97 MB，完成后自动进入京都大学正门。网页和离线文件的进度分开保存。
+在支持 WebGL 2 和 gzip 流解压的浏览器中打开。手机首次约需载入 59 MB，桌面约 98 MB。网页和离线文件的进度分开保存在本机浏览器。
+
+![浅野凛与鸭川，第一学期游戏画面](docs/wednesday.jpg)
+
+## 第一学期
+
+选「开始新学期」，推着自行车上坡的新生会在正门读到一张找跑伴的招募。按 **E** 读纸条，按 **P** 打开手机。触屏点右上方的小手机。日程里既能一个时段一个时段地玩，也可以定好计划后快进到下一个约定。聊天可以输入自己的话，回复来自本地编写的对话和剧情状态。游戏不会把聊天内容发往服务器。
+
+- 跑步时按住空格或触屏加速，松开减速，尽量留在凛的配速区。也可以自动陪跑。
+- 开始习惯周三以后，可以约饭、沿河散步、一起自习或到三楼看电影。凛有自己的安排，可能会婉拒。
+- 课业区分知识理解和独立解题。考试有三道现场小题。按时睡觉能减轻疲劳。
+- 手记可以重看过场、从关键日期重玩、收集五种结局。每次操作后自动保存，选择「新学期」须再次确认。
+- 标题页可直接去附属图书馆，按 **M** 切换观察点。馆内可走两段楼梯，也有电梯，三层分别设有不同的座位、书架和活动。楠树餐厅现可从露台进入。
+- [第一学期设计与京都大学附属图书馆各层的取材](docs/wednesday.md) 包含剧情提示。
+
+## 自由漫步
 
 从京都大学正门走到钟楼，在图书馆盖章，或搭公交和地铁去清水坂、伏见稻荷。也可以切换到术师，在同一座校园里施放术式、展开领域。
 
@@ -39,6 +54,7 @@ npm run build
 
 | 按键 | 操作 |
 | --- | --- |
+| P | 手机，查看日程、聊天、学业与手记 |
 | WASD · Shift · 空格 | 移动、奔跑、跳跃 |
 | 鼠标拖动或方向键 · 滚轮 | 转动镜头、调整距离 |
 | V · Q · H | 切换第一或第三人称、按住看正面、隐藏界面 |
@@ -62,6 +78,9 @@ npm run build
 - `src/main.js` 负责输入、区域和镜头，`src/arts.js` 控制术式时序。领域、投射物和姿势在游戏中实时渲染。
 - `src/presence.js` 和 `src/defeat.js` 管理角色命中、倒地与消散。游戏使用 Three.js、WebGL 2 和 GLSL。场景资源以预处理数据随代码提供。
 - `npm test` 生成调试版，用本机 Edge 离线测试三名角色的九种攻击、移动 NPC、重复命中、领域隔离与十处商铺店员关联。设置环境变量 `BROWSER_CHANNEL=chrome` 可改用已安装的 Chrome。
+
+- `node qa/semester.mjs` 测试五种结局、失约与回复。先运行 `node build.cjs qa`，再运行 `node qa/wednesday.cjs`，可以在独立的 Edge 环境用游戏按钮玩到结局。手机测试用 `node build.cjs touchqa` 和 `node qa/wednesday.cjs mobile`。
+- `src/rin.js`、`rinFace.js`、`rinHair.js` 和 `atelier.js` 用参数曲面、笔触、着色器和骨骼动画生成浅野凛。女主角独立建模，未复用通用学生模型。室内细节与地形按游戏尺度设计。
 
 ## 来源与许可
 

@@ -1,6 +1,8 @@
 // First-floor rooms use the east-facing frame of Kyoto University Main Library.
 // See CREDITS.txt for the 2026 plan and library tour reference.
 import * as T from 'three';
+import {finishes,volumes} from './folio.js'
+
 
 import {roomEmitters} from './luminaires.js'
 export function libraryRooms(c,L,tools) {
@@ -14,7 +16,7 @@ export function libraryRooms(c,L,tools) {
   let seed=1946;
   const rnd=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   const softWhite=0xe2e1d8,steel=0x696d71,deep=0x213451,vermilion=0xaf4334;
-  const yellowWood=c.mat('wood','#ba8d59'),redBrick=c.mat('brick','#905035');
+  const F=finishes(c),yellowWood=F.desk,redBrick=c.mat('brick','#975c41');
   const glassWall=new T.MeshPhongMaterial({color:0x95b6bd,shininess:68,transparent:true,opacity:.195,depthWrite:false});owned.push(glassWall);
   function wall(x,z,w,d,m=trim){
     b(x,2.635,z,w,4.027,d,m);bl(x,z,w,d);
@@ -31,17 +33,8 @@ export function libraryRooms(c,L,tools) {
     for(let i=0;i<=n;i++)f.b(len*(i/n-.5),2.623,0,.055,3.778,.071,steel);
     f.bl(0,0,len,.086)
   }
-  // Per-book geometry and spine labels are batched together. Both faces of
-  // the freestanding stacks have books, with staggered bindings and endcaps.
-  const positions=[],colors=[],uv=[],tri=[];
-  const bookMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});owned.push(bookMat);
-  const palette=[0x903932,0x495e52,0xd9c596,0x285069,0x794139,0x595844,0x793038,0x544862,0xe4d3b2,0x66574d,0xbc9450,0xd8d2be,0x202d41];
-  function quad(points,tint){
-    let j=positions.length/3;
-    const k=new T.Color(tint);
-    for(let p of points){positions.push(...p);colors.push(k.r,k.g,k.b);uv.push(0,0)}
-    tri.push(j,j+1,j+2,j,j+2,j+3)
-  }
+  const palette=[0x903932,0x495e52,0xd9c596,0x285069,0x794139,0x595844,0x793038,0x544862,0xe4d3b2,0x66574d,0xbc9450,0xd8d2be,0x202d41]
+  let serial=560
   function stacks(x,z,w,title,rows=5){
     b(x,.841,z,w,.216,.578,steel);bl(x,z,w+.04,.591);
     b(x,.929+rows*.191,z,w,rows*.377,.421,0x343338);
@@ -53,31 +46,8 @@ export function libraryRooms(c,L,tools) {
     for(let r=0;r<rows;r++){
       const y=.947+r*.391;
       b(x,y,z,w,.041,.609,0x383e41);
-      for(let s of both){
-        let u=-w/2+.048;
-        while(u<w/2-.109){
-          const size=Math.min(w/2-.06-u,.035+rnd()*.065), h=.214+rnd()*.132;
-          const left=x+u,right=left+size-.006,front=z+s*(.258+rnd()*.054),back=z+s*.158;
-          const p=(u,y,v)=>[u,y,v],bottom=y+.021,top=bottom+h;
-          let tone=palette[Math.floor(rnd()*palette.length)];
-          let face=[p(left,bottom,front),p(right,bottom,front),p(right,top,front),p(left,top,front)];
-          if(s<0)face.reverse();quad(face,tone);
-          quad([p(left,top,front),p(left,top,back),p(right,top,back),p(right,top,front)],0xd3bf95);
-          for(let side of [left,right])quad([p(side,bottom,front),p(side,top,front),p(side,top,back),p(side,bottom,back)],tone);
-          if(size>.069&&h>.287){
-            const v=front+s*.002,imprint=palette.indexOf(tone)%2?0xd6bf89:0xb4bead;
-            quad([p(left+.006,top-.049,v),p(right-.006,top-.049,v),p(right-.006,top-.042,v),p(left+.006,top-.042,v)],imprint)
-          }
-          if(rnd()<.699){
-            let h1=bottom+.045;
-            const v=front+s*.003;
-            let tag=[p(left,h1,v),p(right,h1,v),p(right,h1+.042,v),p(left,h1+.042,v)];
-            if(s<0)tag.reverse();quad(tag,0xede0c5)
-          }
-          u+=size;
-        }
-      }
     }
+    volumes(c,L,x,.969,z,w,rows,serial++,.391,.263)
     occlude(L,x,.751,z,w*1.19,1.129,true)
   }
   function chair(x,z,a,col=0x873d4a){
@@ -114,8 +84,7 @@ export function libraryRooms(c,L,tools) {
   rect(12.73,-46.498,25.72,11.94,'#b19365');
   b(0,.359,-20.55,51.11,.722,41.09,'paving');
   b(12.769,.359,-46.701,25.579,.722,11.265,'paving');
-  b(0,4.62,-20.55,50.822,.251,41.091,trim);
-  b(12.776,4.62,-46.702,25.542,.254,11.28,trim);
+
   for(let s of both){
     wall(s*25.318,-20.523,.414,41.101,redBrick);
     wall(s*18.696,-.237,13.472,.466,redBrick);
@@ -150,7 +119,7 @@ export function libraryRooms(c,L,tools) {
   // Left-front quiet study room. Glass walls leave the side entrance visible.
   glassPartition(sub(-5.176,-1.173,Q),1.72);glassPartition(sub(-5.176,-7.753,Q),6.346);
   glassPartition(sub(-15.197,-18.046),19.817);
-  b(-15.223,.732,-9.151,19.449,.024,17.289,c.mat('plaster','#777874'));
+  b(-15.223,.732,-9.151,19.449,.024,17.289,F.carpets[0]);
   for(let j=0;j<4;j++){
     const x=-8.672-j*4.436;
     table(x,-9.315,1.712,12.377);
@@ -183,25 +152,10 @@ export function libraryRooms(c,L,tools) {
   for(let d of both)b(10.43+d*.432,2.037,-13.766,.843,2.479,.125,barColor());
   function barColor(){return 0xaba59a}
   sign('館内設備',10.453,3.575,-13.786,2.113,.379);
-  // The public stairs end at a closed landing in the playable first floor.
-  function stairCore(x,z){
-    wall(x,z-2.797,3.373,.339,marble);
-    for(let s of both){
-      wall(x+s*1.594,z,.174,5.608,trim);
-      beam([x+s*1.327,1.617,z+2.522],[x+s*1.327,4.266,z-2.227],.038,steel);
-    }
-    for(let i=0;i<15;i++){
-      let h=.148*(i+1),p=z+2.486-i*.315;
-      b(x,.72+h/2,p,3.051,h,.322,ash);b(x,.729+h,p+.009,3.072,.031,.338,softWhite)
-    }
-    b(x,3.62,z-2.328,3.071,1.913,.179,marble);
-    bl(x,z,3.187,5.285);
-    sign('2F    開架書架',x,3.662,z+2.762,2.902,.409);
-    sign('見学は 1F のみ',x,1.383,z+2.758,2.071,.288,0,vermilion);
-    for(let s of both)cy(x+s*1.312,1.193,z+2.791,.032,.046,.961,steel,8);
-    beam([x-1.312,1.358,z+2.792],[x+1.312,1.358,z+2.792],.032,vermilion)
-  }
-  stairCore(4.356,-10.751);stairCore(11.205,-26.57);
+  // The centre flight reaches the open stacks, the rear stair serves 1-3F.
+  sign('2F ・ 3F     ↑',9.719,3.622,-20.19,2.823,.438)
+  sign('EV   →',13.598,3.564,-19.878,1.359,.312)
+
   for(let i of [-1,1]){
     const x=3.074;
     b(x,1.538,-17.597+i*.791,.987,1.647,1.285,oak);bl(x,-17.597+i*.791,.988,1.266);
@@ -241,11 +195,11 @@ export function libraryRooms(c,L,tools) {
   sign('貴重図書閲覧室',-3.364,3.73,-38.671,4.944,.413);
   table(-3.541,-34.087,3.622,1.071);
   for(let i=-1;i<=1;i++)book(L,-3.531+i*.87,1.492,-34.06,i+1);
-  b(12.287,.734,-39.718,24.156,.027,20.496,c.mat('plaster','#62708b'));
+  b(12.287,.734,-39.718,24.156,.027,20.496,F.carpets[2]);
   glassPartition(sub(15.856,-29.531),17.621);
   for(let d of both)b(3.746+d*2.802,4.103,-29.287,.029,.768,.033,steel);
   sign('ラーニング・コモンズ    LEARNING COMMONS',3.746,3.57,-29.287,6.684,.475);
-  const lamella=c.mat('wood','#c79a6b');
+  const lamella=F.desk;
   for(let x of [4.341,12.599,20.763])for(let z of [-34.989,-44.811]){
     bl(x,z,.691,.689);
     cy(x,1.593,z,.337,.269,1.721,lamella,12);
@@ -273,17 +227,12 @@ export function libraryRooms(c,L,tools) {
   }
   L.spot('commons','学习共享空间',4.017,2.142,-30.289,'抬头看看浅色木构件怎样从柱脚向四周展开。这里允许小组讨论，其余阅览席请保持安静。','研讨',3.342);
   for(let z=-2.433;z>-51;z-=4.62)for(let x of [-20,-13,-5.649,1.501,8.88,16.21,22.898]){
-    if(x<0&&z<-18.2)continue;
+    if(x<0&&z<-18.2||x>=-6.21&&x<6.16&&z> -15.61&&z< -6.22||x>8&&x<15&&z< -20.161&&z> -30.56)continue;
     lamps?.bar(x,4.083,z,2.613,1.692,[.974,.976,.983],0,8.89)
-    b(x,4.436,z,2.734,.113,.29,steel);b(x,4.371,z,2.619,.038,.244,lights)
+    b(x,4.436,z,2.734,.113,.29,steel);b(x,4.371,z,2.619,.038,.244,F.glow)
   }
   for(let z=-3.434;z>-36;z-=8.855)for(let x of [-5.393,6.162,20.335]){
-    if(z<-27.51)continue;
+    if(z<-27.51||x===6.162&&z< -7&&z> -16.2)continue;
     b(x,2.602,z,.345,3.814,.351,marble);bl(x,z,.342,.353)
   }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(tri);geo.computeVertexNormals();
-  c.mesh(geo,bookMat,...L.v(0,0,0),L.a);
 }
-
