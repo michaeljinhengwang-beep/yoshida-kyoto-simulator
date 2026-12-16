@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mobile} from './platform.js'
 import {makeRin} from './rin.js'
+import {bookmark,workbook} from './bookmark.js'
 import {kamo} from './kamo.js'
 import {lodgings} from './room.js'
 import {softFocus} from './softFocus.js'
@@ -14,7 +15,7 @@ export function cinema(host){
  const focus=softFocus(renderer),anchor=new V(),aim=new V()
  const cast=[],image=new T.Scene()
  const shade=new T.Mesh(new T.PlaneGeometry(1,.826),shadowMaterial());shade.rotation.x=-Q
- let room,river,pacePartner,actor,view=0,where='',street='',pose='',t=0,reset=true
+ let ticket,journal,room,river,pacePartner,actor,view=0,where='',street='',pose='',t=0,reset=true
  const current=()=>t
  function show(scene,sport,x,y,z,a,state,dt){
   const g=cast[+sport]??=makeRin(sport)
@@ -25,6 +26,17 @@ export function cinema(host){
   reset=false;pose=state.pose
   g.root.position.set(x,y,z);g.root.rotation.y=-a
   g.update(dt,{time:t,...state})
+  const study=['commons','books','night'].includes(state.pose)
+  if(study){
+   journal??=workbook()
+   if(journal.parent!==g.root)g.root.add(journal)
+   journal.visible=true
+   journal.position.set(0,state.pose==='books'?.76:.747,-.574)
+  }else if(journal)journal.visible=false
+  if(state.bookmark){
+   ticket??=bookmark()
+   ticket.place(state.give?g.hand:g.root,state.bookmark)
+  }else if(ticket)ticket.mesh.visible=false
   const q=state.gold??0
   g.light.value.set(1.037,.994-.121*q,.997-.166*q)
   if(state.inside)g.light.value.multiplyScalar(.918)
@@ -37,6 +49,8 @@ export function cinema(host){
  function hide(){
   if(actor)actor.root.visible=false
   shade.visible=false
+  if(ticket)ticket.mesh.visible=false
+  if(journal)journal.visible=false
  }
  function avatar(){
   const q=new T.PerspectiveCamera(25,1,.03,6)
@@ -87,6 +101,17 @@ export function cinema(host){
   camera.position.copy(pos);camera.lookAt(target)
   if(shift)camera.rotateY(shift)
   camera.fov=f;camera.updateProjectionMatrix()
+ }
+ function insert(close,q){
+  const obj=ticket.mesh
+  obj.updateWorldMatrix(true,false)
+  const u=close?.247:.358
+  const w=Math.max(1,1.245/camera.aspect)
+  anchor.set(.018*q,-.137*w,u*w)
+  aim.set(.003,.005,.002)
+  obj.localToWorld(anchor);obj.localToWorld(aim)
+  lens(anchor,aim,close?28:31)
+  return anchor.distanceTo(aim)
  }
  function drawBank(movie,dt,elapsed,run){
   const {scene,draw}=river??=kamo(),{pair,run:sport,meet,cover,k=0,d=0}=movie
@@ -149,12 +174,19 @@ export function cinema(host){
     h=count>2.5?1.557:1.848
     shift=narrow?0:k%2?.157:-.124
    }
+   const offering=sunset&&movie.end&&k<=1
+   const joy=(sunset&&k===4&&elapsed>1.07&&elapsed%6.8<2.767)||
+             (movie.run&&movie.d===114&&k===1&&movie.lines?.[1]?.includes('五公里')&&elapsed%6<1.057)
+   const shy=sunset&&k===4&&!joy
    if(pair)show(scene,!!sport,x,y,z,-a,{pose:bench?'bench':'bank',seated:bench,bench,talking,wave,
-     mood:movie.emotional?(movie.end&&sunset?.819:-.416):bench&&k===0?-.297:.376,
+     mood:joy?.95:movie.emotional?(movie.end&&sunset?.727:-.321):bench&&k===0?-.297:bench&&k>=2?.584:.376,
+     shy,joy,give:offering?k===1?1:.348+.652*T.MathUtils.smoothstep(elapsed,.1,1.427):0,
+     bookmark:offering?'both':'',glance:offering?.536:bench&&k===1?.26:0,
      look:bench?-.836:sin(t*1.156)*.259,wind:.328+.2*drift,gold:glow},dt)
    else hide()
    anchor.set(x+sin(angle)*count,h+above,z+cos(angle)*count);aim.set(x,h,z)
    lens(anchor,aim,fov,shift)
+   if(offering&&k===1){count=insert(true,drift);blur=6.5}
   }
   if(mobile)renderer.shadowMap.needsUpdate=false
   draw(renderer,camera,t,glow,x,z,d<daysInApril,!!run)
@@ -171,7 +203,11 @@ export function cinema(host){
    const reading=where==='night'&&!recover||where==='commons'&&k%3===2
    const mood=where==='night'?(recover?-.12:-.885):emotional?-.1:.445
    const talk=movie.talk&&movie.who==='凛'
-   show(host.scene,false,x,y,z,a,{seated,inside:true,pose:where,mood,reading,talking:talk,look:reading?.2:.485},dt)
+   const card=where==='night'?'score':where==='commons'&&movie.lines?.[k]?.includes('两个空方格')?'plan':''
+   const shy=where==='cafe'&&rainy&&k===1&&elapsed>.384
+   const joy=where==='cafe'&&rainy&&k===3&&elapsed%4>.815&&elapsed%4<2.136
+   show(host.scene,false,x,y,z,a,{seated,inside:true,pose:where,mood:joy?.817:mood,shy,joy,
+     reading,talking:talk,look:reading?.205:recover?-.624:shy?-.963:-.241,bookmark:card},dt)
    const high=y+(seated?1.087:1.451)
    let theta=a+(.189*q-.183),lift=.136
    distance=(k%3===0?1.979:k%3===1?1.243:1.582)+.093*q
@@ -185,6 +221,9 @@ export function cinema(host){
    aim.set(x,high,z)
    lens(anchor,aim,narrow?41:36,narrow?0:k%2?.071:-.065)
    radius=3.593
+   if(card&&(where==='night'?k===0:true)){
+    distance=insert(false,q);radius=5.211
+   }
   }else{
    hide()
    const place=where==='board'?openingPoster:point(where,host.world())
@@ -204,7 +243,7 @@ export function cinema(host){
     lens(anchor,aim,narrow?57:51)
    }
   }
-  host.filmFrame(camera,dt,night,()=>focus(host.scene,camera,distance,radius,night?.681:0,rainy||where==='rain'?.78:0))
+  host.filmFrame(camera,dt,night,()=>focus(host.scene,camera,distance,radius,night?.216:0,rainy||where==='rain'?.311:0),movie,rainy||where==='rain')
  }
  function frame(dt,movie,elapsed,run){
   t+=dt

@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {sat,lerp,fit,tone,mix,group,pen,spline} from './atelier.js'
+import {sat,lerp,fit,tone,mix,group,pen} from './atelier.js'
 const {PI,sin,cos,abs,sqrt,exp,pow,min,max}=Math
 const sides=[-1,1],blush=0xf3817f,skin=0xffe1ca,lash=0x231928
 const rings=[
- [-.111,.002,.006,.051],[-.107,.016,.021,.041],[-.096,.036,.044,.024],
+ [-.11,.001,.004,.052],[-.108,.013,.016,.045],[-.103,.023,.03,.035],[-.096,.034,.044,.024],
  [-.076,.056,.064,.01],[-.054,.07,.076,.003],[-.04,.077,.081,.002],
  [-.023,.08,.084,.001],[.002,.082,.086,0],[.023,.082,.088,-.001],
  [.051,.082,.086,-.003],[.078,.074,.076,-.005],[.097,.059,.06,-.008],
@@ -17,7 +17,7 @@ function profile(x,y){
  return ridge+cheek+lips
 }
 const front=(x,y)=>fit(rings,y,3)+fit(rings,y,2)*pow(max(.0001,1-sq(x/fit(rings,y,1))),.404)+profile(x,y)
-function eyeSurface(parent,side,key,mat,light){
+function eyeSurface(parent,side,mat,light){
  const socket=group(parent),draw=pen(socket,mat)
  const eyeY=-.0137
  const pupil={value:new T.Vector2()}
@@ -36,7 +36,7 @@ function eyeSurface(parent,side,key,mat,light){
     if(d<1.){
      float a=atan(uv.y,uv.x);
      float g=pow(clamp(.37-uv.y*.69,0.,1.),1.25);
-     vec3 iris=mix(vec3(.032,.009,.027),vec3(.94,.247,.078),g);
+     vec3 iris=mix(vec3(.032,.009,.027),vec3(.963,.242,.052),g);
      iris+=vec3(.12,.022,.014)*sin(a*25.)*smoothstep(.5,.82,d)*g;
      iris=mix(iris,vec3(.028,.009,.027),smoothstep(.815,.992,d));
      iris=mix(vec3(.012,.004,.019),iris,smoothstep(.36,.48,length(uv*vec2(1.12,.935))));
@@ -45,6 +45,9 @@ function eyeSurface(parent,side,key,mat,light){
      gleam+=1.-smoothstep(.052,.099,distance(uv,vec2(.45,-.414)));
      gleam+=.65*(1.-smoothstep(.018,.074,distance(uv,vec2(-.61,.091))));
      iris+=vec3(.038,.033,.085)*smoothstep(.18,.41,uv.y);
+     float caustic=abs(length(uv-vec2(.0,-.035))-.747);
+     iris+=vec3(.351,.147,.073)*(1.-smoothstep(.025,.095,caustic))*smoothstep(.485,.785,-uv.y);
+     iris+=vec3(.161,.066,.058)*(1.-smoothstep(.041,.105,distance(uv,vec2(.036,-.606))));
      c=mix(c,mix(iris,vec3(1.73,1.53,1.42),gleam),1.-smoothstep(.96,1.,d));
     }
     gl_FragColor=vec4(c*light,1.);
@@ -96,24 +99,37 @@ function eyeSurface(parent,side,key,mat,light){
   return [x,y,front(x,y)+.0028]
  }),[.00041,.0013,.00173,.0004],lash,6,18)
  lid.flush()
- return (blink,emotion,look)=>{
-  const k=max(.09,1-blink)
-  closed.visible=blink>.67;socket.visible=!closed.visible
+ const grin=group(parent),happy=pen(grin,mat)
+ const happyAt=u=>{
+   const x=xcoord(u),y=eyeY-.004+.009*sin(u*PI)+.002*(u-.5)
+   return [x,y,front(x,y)+.00237]
+ }
+ happy.tube(Array.from({length:13},(_,i)=>happyAt(i/12)),[.0004,.00165,.00239,.00166,.00054],lash,7,22)
+ for(let j=0;j<2;j++){
+   const u=.84+j*.063,[x,y]=happyAt(u)
+   const endX=x+side*.0081,endY=y+.0046
+   happy.tube([happyAt(u),[endX,endY,front(endX,endY)+.0021]],[.00131,.00011],lash,5,5)
+ }
+ happy.flush()
+ return (blink,emotion,look,down,joy)=>{
+  const k=max(.09,1-blink-.084*abs(emotion))
+  grin.visible=!!joy
+  closed.visible=blink>.67&&!joy;socket.visible=!closed.visible&&!joy
   socket.position.set(0,eyeY,blink*.002)
   socket.scale.y=k
-  brow.rotation.z=side*emotion*.041;brow.position.y=-.0027*emotion
-  pupil.value.set(look,-.03+emotion*.07)
+  brow.rotation.z=side*(emotion<0?emotion*.085:emotion*.033);brow.position.y=-.0027*emotion+.0038*joy
+  pupil.value.set(look,-.029+emotion*.061-.251*down)
  }
 }
 export function rinFace(parent,mat,light){
  const d=pen(parent,mat)
- d.patch(80,64,(u,v)=>{
-  const a=u*PI*2,y=lerp(-.111,.124,v),x=fit(rings,y,1)*sin(a)
+ d.patch(84,74,(u,v)=>{
+  const a=u*PI*2,y=lerp(-.11,.124,v),x=fit(rings,y,1)*sin(a)
   return [x,y,cos(a)>0?front(x,y):fit(rings,y,3)+fit(rings,y,2)*cos(a)]
  },(u,v,[x,y,z])=>{
   const pink=.45*exp(-sq((abs(x)-.047)/.02)-sq((y+.04)/.012))
   const tint=mix(skin,blush,pink+.16*exp(-sq((y+.042)/.006)-sq(x/.009)))
-  return tint.multiplyScalar(.99-.21*sat((y-.009)/.039)-.24*sat((-y-.085)*35)-.13*sat(-z*20))
+  return tint.multiplyScalar(.99-.21*sat((y-.009)/.039)-.066*sat((y+.018)/.023)*sat((.027-y)/.019)-.24*sat((-y-.085)*35)-.13*sat(-z*20))
  },false,true)
  for(const s of sides){
   d.oval(.077*s,-.034,.001,.014,.023,.013,0xffc3ae,16,12,-.17*s)
@@ -126,32 +142,41 @@ export function rinFace(parent,mat,light){
   }
  }
  d.oval(.038,-.038,front(.038,-.038)+.0008,.00082,.00073,.0007,0x663840,8,6)
- d.oval(-.0019,-.043,.0957,.00126,.00093,.00106,0xfff6ce,8,6)
+ d.oval(-.0019,-.043,front(-.0019,-.043)+.00033,.00126,.00093,.00106,0xfff6ce,8,6)
  d.tube([[.0003,-.05,front(.0003,-.05)+.001],[.002,-.051,front(.002,-.051)+.001],[.0052,-.049,front(.0052,-.049)+.001]],[.00015,.00072,.0002],0xd2917d,6)
  d.flush()
- const eyes=sides.map(s=>eyeSurface(parent,s,0,mat,light))
+ const eyes=sides.map(s=>eyeSurface(parent,s,mat,light))
  const mouth=group(parent),q=pen(mouth,mat)
- const at=-.068
+ const at=-.0677
  mouth.position.y=at
- q.patch(22,5,(u,v)=>{
-  const x=(u-.5)*.032,y=sin(u*PI)*.005*(v-.62)
-  return [x,y,front(x,at+y)+.0012]
- },(u,v)=>v<.32?0xe58582:0x933d45)
- const lips=q.flush()
- q.tube(Array.from({length:13},(_,i)=>{
-  let x=(i/12-.5)*.033,y=.0039*sq(x/.0165)-.00113
-  return [x,y,front(x,at+y)+.00213]
- }),[.00038,.00094,.00082,.00042],0x7f3942,6,17)
- q.oval(.001,-.0049,front(0,at-.0049)+.001,.0047,.00064,.0005,0xfff1df)
- const smile=q.flush()
- return (t,speak,emotion,look)=>{
+ // Change the curvature as well as the opening. Each corner stays on
+ // the cheek as the lips go from worried to an open laugh.
+ const width=24,rows=5
+ q.patch(width,rows,(u,v)=>[(u-.5)*.031,(v-.5)*.002,.075],(u,v)=>v<=.24?0xe7857d:v<.78?0x7e2b42:0x762639)
+ const lips=q.flush(),geo=lips.geometry
+ const shine=pen(mouth,mat)
+ shine.oval(0,0,.0,.0043,.00062,.00038,0xfff4dc)
+ const lower=shine.flush()
+ const point=geo.attributes.position
+ const arch=new Float32Array(width+1)
+ for(let j=0;j<=width;j++)arch[j]=sin(j/width*PI)**.79
+ return (t,speak,emotion,look,down=0,joy=0)=>{
    const b=(t+.5)%5.9
    const blink=1-T.MathUtils.smoothstep(min(abs(b-2.19),abs(b-2.51),abs(b-5.38)),.027,.108)
-   for(let f of eyes)f(blink,emotion,look)
-   lips.visible=speak;smile.visible=!speak
-   lips.scale.y=.38+1.62*abs(sin(14*t+.6*sin(t*8)))
-   lips.position.z=.00081
-   smile.scale.y=emotion<-.2?-.45:.67+emotion*.54
-   mouth.scale.x=.94+.101*emotion
+   for(let f of eyes)f(blink,emotion,look+.035*sin(3.4*t),down,joy)
+   const open=speak?.00535*abs(sin(13.57*t+.628*sin(t*7.467)))*(.76+.24*cos(4.21*t)):joy?.0022:0
+   const half=.0148+emotion*.00369+joy*.0031-open*.307
+   const curl=.0004+.0043*emotion+.0025*joy
+   for(let j=0;j<=width;j++){
+    const u=j/width,h=arch[j],x=(u-.5)*2*half
+    for(let i=0;i<=rows;i++){
+     const v=i/rows,y=curl*(sq(u*2-1)-.292)+(.00078+open)*h*(v-.604)*2
+     point.setXYZ(i*(width+1)+j,x,y,front(x,at+y)+.00129)
+    }
+   }
+   point.needsUpdate=true
+   const y=-.00349-.292*curl-open*1.14
+   lower.position.set(0,y,front(0,at+y)+.00087)
+   if(!geo.boundingSphere)geo.boundingSphere=new T.Sphere(new T.Vector3(0,0,.076),.031)
  }
 }

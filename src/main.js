@@ -6,6 +6,7 @@ import {training,loadCourt} from './practice.js'
 import {unloadCourt} from './ballPhysics.js'
 import {followLight,pacer} from './frame.js'
 import {basin} from './basin.js'
+import {clearSeason,season} from './campusSeason.js'
 import {makeSky,prepareSky,skyStats,airUniforms} from './air.js'
 import {portrait} from './portraits.js'
 import {daylight} from './daylight.js'
@@ -115,6 +116,7 @@ function toast(msg,ms=2950){text('#note',msg);$('#note').hidden=false;clearTimeo
 function smoothEvening(clock){return min(1,max(0,(clock-824)/257))}
 function light(){
  if(combat?.inDomain||combat?.cinematic)return
+ clearSeason(scene,sun,ambient)
  const sub=ride&&ride.kind!=='bus'
  airUniforms.hour.value=smoothEvening(clock)
  sun.visible=!sub;sky.visible=!sub;scene.background=new T.Color(sub?0x252c33:0xd5e0e1)
@@ -355,6 +357,9 @@ function draw(dt){
      a.update(a.owed,{time,seated:a.seated,speed});a.owed=0;a.began=true
    }
   }else{a.owed=0;a.began=false}
+ }
+ if(idx===0&&!ride&&!combat?.inDomain&&!combat?.cinematic&&term?.active){
+  season(scene,sun,ambient,term.state.d,term.state.p)
  }
  if(c.mathBoard)c.mathBoard.visible=!!term?.active
  term?.roam(dt,P,idx===0&&!ride&&!practice&&!combat?.inDomain&&!combat?.cinematic)
@@ -789,7 +794,8 @@ async function init(){
    if(hour!=null)clock=hour;else if(clock>1079)clock=558
    light();dirty=true;hold=0;idle();last=performance.now()
   },
-  filmFrame(cam,dt,night,render){
+  filmFrame(cam,dt,night,render,movie,wet){
+   season(scene,sun,ambient,movie.d??0,movie.p??0,night,wet)
    if(c.mathBoard)c.mathBoard.visible=true
    time+=dt;player.root.visible=false;contact.visible=false
    for(const a of cast){
@@ -798,7 +804,6 @@ async function init(){
     if(a.root.visible)a.update(dt,{time,seated:a.seated,speed:a.walk?.(time,dt)??0})
    }
    for(const fn of c.anim)fn(time,dt,cam)
-   airUniforms.hour.value=night?1:smoothEvening(clock)
    if(sun.visible){followLight(sun,cam.position);renderer.shadowMap.needsUpdate=true}
    sky.position.copy(cam.position);clearDaylight?.focus?.(cam.position)
    if(selection&&c.group.visible)selection.select(cam,sun,preset.active.detail,culling)

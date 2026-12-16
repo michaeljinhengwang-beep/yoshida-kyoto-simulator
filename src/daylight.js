@@ -91,6 +91,7 @@ export function daylight(c,idx){
    reflectedLight.directSpecular*=1.-kdContact*.53;
   `:''
  const indoor=interiors(idx,uniforms)
+ c.insideVolumes=indoor?.volumes
  const seen=new Set(),undo=[]
  c.group.traverse(o=>{
    const m=o.material

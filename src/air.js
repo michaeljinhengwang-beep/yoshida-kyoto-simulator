@@ -116,7 +116,10 @@ export const airUniforms={
  skyImage:{value:null},
  hazeSun:{value:new T.Vector3(50,76,47).normalize()},
  mist:{value:new T.Color(0xcadbe4)},
- hour:{value:.15}
+ hour:{value:.15},
+ // Four independent controls. The legacy free-roam light is the zero vector.
+ yDay:{value:new T.Vector4()}, // spring blossoms, summer leaves, night, rain
+ yDusk:{value:0}
 }
 export async function prepareSky(){
  const [scatter,environment]=await Promise.all([atmosphere(),new T.TextureLoader().loadAsync(hdri.map)])
@@ -139,16 +142,21 @@ export async function prepareSky(){
 }
 export const haze=`
  uniform vec3 hazeSun,mist;
- uniform float hour;
+ uniform float hour,yDusk;
+ uniform vec4 yDay;
  vec3 airLight(vec3 d){
   float u=max(0.,dot(d,hazeSun));
-  return mix(mist*vec3(.77,.843,.919),vec3(.863,.768,.632),.51*pow(u,3.)+.027+hour*.261);
+  vec3 sky=mix(mist*vec3(.77,.843,.919),vec3(.863,.768,.632),.51*pow(u,3.)+.027+hour*.261);
+  sky=mix(sky,vec3(.965,.464,.24),yDusk*(.42+.28*u));
+  sky=mix(sky,vec3(.276,.354,.409),yDay.w);
+  return mix(sky,vec3(.061,.082,.14)+vec3(.022,.015,.012)*u,yDay.z);
  }
  vec3 atmosphereMix(vec3 col,vec3 dir,float dist,float altitude){
   // Valley haze has the strongest contrast falloff. Distant ridges remain layered.
   float a=1.-exp(-max(0.,dist-12.)*.00128*smoothstep(3.,191.,dist));
   float f=(1.-exp(-dist*.000082))*exp(-max(0.,altitude-500.)*.00018);
   vec3 remote=mix(vec3(.118,.204,.276),vec3(.242,.289,.326),smoothstep(-.15,.53,dir.y));
+  remote*=mix(vec3(1.),vec3(.205,.219,.351),yDay.z);
   vec3 local=mix(col,remote,.49*a);
   return mix(mix(local,airLight(dir)*.92,a*.329),airLight(dir),f);
  }
@@ -175,6 +183,26 @@ export function makeSky(){
     col=col/(1.+col*.255);
     col*=vec3(1.08,1.035,1.)*mix(vec3(1.),vec3(1.18,.914,.83),hour);
     col+=vec3(1.,.837,.568)*(.14*pow(sun,12.)+.36*pow(sun,358.)+4.*pow(sun,3900.));
+    // Preserve the photographed cloud relief as the light changes.
+    float cloudL=dot(col,vec3(.23,.68,.09));
+    float band=1.-smoothstep(-.13,.75,d.y);
+    vec3 dusk=mix(vec3(.077,.144,.312),vec3(.687,.279,.192),band*band);
+    vec3 lowSun=normalize(vec3(.759,.117,-.526));
+    float west=max(0.,dot(d,lowSun));
+    dusk=dusk*(.56+.78*cloudL)+vec3(1.,.608,.31)*(.7*pow(west,32.)+3.7*pow(west,2900.));
+    col=mix(col,dusk,yDusk);
+    col=mix(col,vec3(.51,.615,.733)*(.19+min(.416,cloudL*.614)),yDay.w);
+    if(yDay.z>.001){
+     float moon=distance(d,normalize(vec3(.46,.32,-.872)));
+     vec3 skyBlue=mix(vec3(.0035,.008,.033),vec3(.082,.11,.21),band*band*band);
+     skyBlue*=.76+.492*min(1.,cloudL);
+     vec3 grid=d*277.,k=floor(grid);
+     float seed=fract(sin(dot(k,vec3(14.91,78.93,17.331)))*47263.21);
+     float star=smoothstep(.962,1.,seed)*smoothstep(.11,.561,d.y);
+     skyBlue+=vec3(.32,.53,.82)*star*(1.-smoothstep(.035,.325,length(fract(grid)-.5)));
+     skyBlue+=vec3(.636,.784,.874)*(1.-smoothstep(.017,.021,moon)+.31*exp(-moon*20.2))*(1.-yDay.w);
+     col=mix(col,skyBlue,yDay.z);
+    }
     col=mix(airLight(d),col,smoothstep(-.025,.165,elev));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>

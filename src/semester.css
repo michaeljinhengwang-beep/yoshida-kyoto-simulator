@@ -50,8 +50,6 @@
 @keyframes arrive{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:none}}
 @keyframes uncover{from{transform:translateY(3%) rotate(-4deg);opacity:0}to{transform:rotate(-1.25deg);opacity:1}}
 #wednesday .take{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;color:#fffdf6;background:linear-gradient(180deg,#0c232f8c,transparent 19%,transparent 61%,#081e2def 101%);animation:opening .27s ease-out}
-#wednesday .take.rain:before{content:"";pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(104deg,transparent 0 93px,#edffff3d 94px,transparent 95px 222px);mask-image:repeating-linear-gradient(black,transparent 38px,transparent 177px);mask-size:100% 188px;animation:rainMove .61s linear infinite}
-@keyframes rainMove{to{mask-position:0 188px}}
 #wednesday .cinema-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;padding:max(4.2vh,var(--top)) max(4.6vw,var(--right)) 0 max(4.6vw,var(--left));text-shadow:0 2px 6px #152b34af}
 #wednesday .cinema-top small{color:#ffe6aa;font-size:12px;letter-spacing:.17em;margin-bottom:4px}
 #wednesday .cinema-top b{font:600 clamp(16px,1.48vw,25px) var(--serif);letter-spacing:.126em}

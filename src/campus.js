@@ -1,3 +1,4 @@
+import {weather} from './campusSeason.js'
 import {diningRoom,dining,notice} from './camphora.js'
 import {seimon} from './seimon.js'
 // Yoshida main campus. Local ENU from the main gate, 35.0253874 N 135.7808942 E.
@@ -66,7 +67,10 @@ export default function build(c) {
         'float line=campusPos.y*8.6;',
         'float blind=smoothstep(.25,.31,drop)*smoothstep(6.02-drop*2.8,6.10-drop*2.8,mod(campusPos.y,6.3));',
         'vec3 indoor=mix(vec3(.021,.032,.042),vec3(.28,.229,.168)*(.47+.15*sin(line*6.283)),blind);',
-        'outgoingLight=indoor*.74+sky*(.244+.425*fres)+outgoingLight*.41;',
+        'float on=smoothstep(.267,.37,drop)*(.933+.054*sin(line*6.28));',
+        'vec3 glow=vec3(.44,.273,.097)*on+vec3(.013,.024,.043);',
+        'indoor=mix(indoor,glow,min(1.,yDay.z+.61*yDusk));',
+        'outgoingLight=indoor*.74+sky*(.244+.425*fres)*(1.-.928*yDay.z)+outgoingLight*.41;',
         '#include <opaque_fragment>'
       ].join('\n'));
     };
@@ -753,11 +757,13 @@ export default function build(c) {
 
     for(let j=-8;j<=8;j++)f.b(j*4.96,.777,0,.519,1.567,.488,marble);
   }
+  const posts=[],bulb=c.keep(new T.MeshStandardMaterial({color:0xdfddd1,emissive:0xffd092,emissiveIntensity:0}))
   function lampPost(x,z,h=5.15){
+    posts.push([x,z,h])
     let f=frame(x,z);
     f.cy(0,.339,0,.153,.239,.678,pine);f.cy(0,h*.511,0,.052,.091,h,pine);
     f.cy(0,h-.309,0,.118,.131,.187,brass);
-    f.cy(0,h+.063,0,.332,.21,.619,0xdfddd1,4,PI/4);
+    f.cy(0,h+.063,0,.332,.21,.619,bulb,4,PI/4);
     f.cy(0,h+.47,0,.061,.492,.21,pine,4,PI/4);
     f.cy(0,h-.273,0,.298,.116,.149,pine,4,PI/4);
     f.orb(0,h+.664,0,.065,.123,.065,pine,7);
@@ -810,13 +816,13 @@ export default function build(c) {
   const poster=frame(7.274,-7.631,-.683)
   notice(c,poster,board)
   for(let [x,z,a] of [[-20,-35,.845],[-22,-40,1.38],[-20,-45,1.581],[15,-38,-1.23],[16,-43,-1.683],[17,-48,-1.997],[-23,-56,.081],[17,-56,.018],[-79,-91,.1],[-79,-133,1.529],[36,-18,PI],[15,-11,-Q]])bench(x,z,a);
-  for(let p of [[-3.42,-5.781,5.667],[5.815,-6.25,5.746],[-13,-27.441],[-19.65,-46.41],[15.78,-34.22],[16.879,-45.887],[22,-56],[-27,-55.71],[-46,-44.8],[-61.3,-76],[-74.78,-91.96],[-75.782,-119],[-76.31,-143.3],[-70,-155],[43,-59],[52,-82],[54,-112],[-5.52,7.48],[23,5.85],[-52,6.23],[-82,6.36],[-119,6.67],[-151,6.98],[-179,7.059],[-201.286,5.964],[-201.33,27.851],[-201.641,52.671]])lampPost(...p);
+  for(let p of [[-3.42,-5.781,5.667],[3.598,-11.341,5.746],[-13,-27.441],[-19.65,-46.41],[15.78,-34.22],[16.879,-45.887],[22,-56],[-27,-55.71],[-46,-44.8],[-61.3,-76],[-74.78,-91.96],[-75.782,-119],[-76.31,-143.3],[-70,-155],[43,-59],[52,-82],[54,-112],[-5.52,7.48],[23,5.85],[-52,6.23],[-82,6.36],[-119,6.67],[-151,6.98],[-179,7.059],[-201.286,5.964],[-201.33,27.851],[-201.641,52.671]])lampPost(...p);
   const trees=[
     [-34,-43,8.7,'pine'],[-26,-37,8.4,'ginkgo'],[-40,-44,6,'maple'],[-27,-45,6.8,'pine'],
     [23,-42,7.9,'pine'],[25,-37,6.15,'maple'],[32,-48,8.9,'ginkgo'],[19,-48,5.6,'pine'],
     [-43,-57,9.8,'maple'],[-39,-69,8,'pine'],[-49,-67,8.3,'broad'],[-27,-65,7.8,'ginkgo'],
     [32,-65,7.1,'pine'],[23,-69,9.56,'ginkgo'],[38,-72,8.41,'broad'],[39,-62,7.42,'maple'],
-    [-9.92,-16.31,7.668,'pine'],[6.21,-6.76,5.89,'pine'],[11.52,-14.75,7.65,'maple'],
+    [-9.92,-16.31,7.668,'pine'],[8.672,-8.561,5.89,'pine'],[11.52,-14.75,7.65,'maple'],
     [18.31,-9.17,8.81,'broad'],[27.49,-5.31,6.8,'pine'],[39.37,-10.64,9.1,'ginkgo'],
     [49.38,-3.76,11.13,'broad'],[-45.15,-26.524,7.75,'broad'],[-53.38,-22.318,9.527,'ginkgo'],
     [-61.838,-42.635,9.621,'ginkgo'],[-58.52,-49.48,7.515,'maple'],[-68.983,-58.363,9.58,'pine'],
@@ -1110,6 +1116,7 @@ export default function build(c) {
     if(r<7.687)return .061+.396*clamp((7.687-r)/.493);
     return onLawn(x,z)?.086:z>10||x< -195?.036:.064;
   }
+  weather(c,posts,bulb,height)
   const spawn=[.12,6.61,-.04], transit=[-202.5,59.7,0];
   return {spawn,stacks,sports:west.gym.sports,bounds:[-353,-361,308,68],height,transit,walkable:(x,z)=>(x>=-221||z<=-80||z<=12&&x>=-275)&&(x<254-z*.152)&&(x<143||z<=33),views:[
     ['京都大学正门',...spawn],

@@ -42,6 +42,20 @@ const ids=process.argv.slice(2).filter(s=>s!=='phone')
      t.action('replay:'+(t.info.album.length-1))
     },place))
   }
+  const additional={
+   lamp:['gate',3,67],desk:['books',3,66],dusk:['tree',2,29],umbrellas:['cafe',2,44],kitchen:['cafe',3,75],
+   hand:['sunset',2,121,1],smile:['sunset',2,121,4],cinema:['media',2,36],close:['media',2,36,1],
+   tear:['night',3,65,2],study:['books',1,93,1],summer:['gate',1,109]
+  }
+  for(const [name,setup] of Object.entries(additional)){
+   await snap(name,()=>p.evaluate(([place,p,d,k=0])=>{
+     const t=qa.term
+     const lines=['只要今天。','那张画着乌龟的蓝色车票。','凛|想到这里，我忽然有些不好意思。','我|今天之后呢？','凛|那么，明天也见。']
+     t.info.album.push({lines,pair:d!==67&&d!==109&&d!==29,k:0,d,p,emotional:place==='night'||place==='sunset',end:place==='sunset',rainy:d===44,place,title:'每周三，鸭川见'})
+     t.action('replay:'+(t.info.album.length-1))
+     for(let i=0;i<k;i++)t.action('next')
+   },setup))
+  }
   await snap('stat',()=>act('stat'));await snap('book',()=>act('book'))
   if(errors.length)throw Error('Unexpected errors '+errors.length)
  }finally{await browser.close()}

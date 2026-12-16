@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {airUniforms} from './air.js'
 import {rng} from './space.js'
 const {cos,sin,min,max,floor}=Math
 function inside(p,x,z){
@@ -107,7 +108,7 @@ export function yards(c,greens,trees,owned){
  }
  c.tick((time,_,camera)=>{
   t.value=time
-  if(camera)for(const [o,center,r] of objects)o.visible=center.distanceToSquared(camera.position)<r
+  if(camera)for(const [o,center,r] of objects)o.visible=!(o.userData.groundcover>1&&airUniforms.yDay.value.x+airUniforms.yDay.value.y>.1)&&center.distanceToSquared(camera.position)<r
  })
  return lawn
 }

@@ -2,6 +2,7 @@
 // slices supports trilinear Z interpolation without resampling older frames.
 // Each voxel remains an RGBA8 value. No CPU decompress on a door crossing.
 import * as T from 'three'
+import {airUniforms} from './air.js'
 import rooms from './indoorData.js'
 import {unpack,delta} from './offline.js'
 import {budget} from './quality.js'
@@ -10,6 +11,7 @@ const slots=3
 const header=`
 uniform sampler2D kRoomMap;
 uniform int kActive;
+uniform vec4 kdEvening;
 uniform vec2 kMapStep;
 uniform vec4 kRoomAt[3];
 uniform vec4 kRoomMin[3],kRoomMax[3],kRoomSpan[3];
@@ -41,7 +43,7 @@ const deltaLight=`
     float indoorAo=indoorL.w;
     float indoorWeight=mix(.49,1.,clamp(.616+.41*indoorN.y,0.,1.));
     float indoorCoverage=fade*smoothstep(.01,.39,wallDist)*mix(.85,1.,smoothstep(.21,.5,indoorAo));
-    reflectedLight.indirectDiffuse+=indoorI*diffuseColor.rgb*(indoorWeight*indoorCoverage*.732);
+    reflectedLight.indirectDiffuse+=indoorI*diffuseColor.rgb*(indoorWeight*indoorCoverage*(.732+.69*kdEvening.z+.27*kdEvening.w));
     float indoorSmooth=clamp(1.02-roughnessFactor,.045,.986);
     vec3 indoorV=normalize(vViewPosition);
     float indoorGlance=pow(max(0.,1.-max(0.,dot(indoorV,normal))),4.);
@@ -88,7 +90,7 @@ export function interiors(idx,uniforms){
  tex.name='Room lights / '+idx;tex.generateMipmaps=false
  const vectors=()=>Array.from({length:slots},()=>new T.Vector4())
  const models=vectors(),low=vectors(),high=vectors(),span=vectors(),active={value:0}
- Object.assign(uniforms,{kRoomMap:{value:tex},kMapStep:{value:new T.Vector2(1/w,1/h)},kActive:active,kRoomAt:{value:models},kRoomMin:{value:low},kRoomMax:{value:high},kRoomSpan:{value:span}})
+ Object.assign(uniforms,{kdEvening:airUniforms.yDay,kRoomMap:{value:tex},kMapStep:{value:new T.Vector2(1/w,1/h)},kActive:active,kRoomAt:{value:models},kRoomMin:{value:low},kRoomMax:{value:high},kRoomSpan:{value:span}})
  const near=[]
  function focus(p){
    let range=budget.value>1.5?26:51
@@ -111,5 +113,5 @@ export function interiors(idx,uniforms){
      span[j].set(...v.size,v.cols)
    }
  }
- return {header,code:deltaLight,focus,dispose(){tex.dispose();near.length=0}}
+ return {header,code:deltaLight,focus,volumes:packed.map(({lo,hi,x,z,c,s})=>({lo,hi,x,z,c,s})),dispose(){tex.dispose();near.length=0}}
 }

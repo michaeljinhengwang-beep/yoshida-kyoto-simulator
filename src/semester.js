@@ -189,7 +189,7 @@ export function semester(host){
   const from=movie.opening?'序章':movie.end?'终章':'第'+phase[chapter({d})]+'章'
   const card=movie.opening&&k===3?'<div class="score-paper"><b>微分積分学　小テスト</b><em>38<small> / 100</small></em><i>lim　 f(x)　=　?</i></div>':''
   const line=(who==='凛'?'浅野 凛':who)
-  screen.innerHTML='<div class="take '+(rain?'rain':'')+'">'+
+  screen.innerHTML='<div class="take">'+
     '<div class="cinema-top"><div><small>'+from+'　 /　'+date(d)+'</small><b>'+safe(movie.title)+'</b></div>'+
     '<div class="roll">'+btn('auto',s.autoplay?'自动中':'自动','filmkey')+btn('skip',icon('skip')+' 跳过','filmkey')+'</div></div>'+
     card+'<div class="captions" data-w="next"><p class="scene-site">'+icon('pin')+safe(siteNames[place]||'吉田校区')+'</p>'+

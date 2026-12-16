@@ -21,6 +21,19 @@ const leafCoverage=`
    #include <alphatest_fragment>
  #endif
 `
+const season=`
+ #include <color_fragment>
+ float awake=min(1.,yDay.x+yDay.y);
+ if(awake>.001){
+   vec3 leaf=diffuseColor.rgb;
+   float warm=smoothstep(.64,1.85,leaf.r/(.009+leaf.g));
+   float lightness=dot(leaf,vec3(.36,.527,.113));
+   vec3 newLeaf=lightness*mix(vec3(.638,1.13,.339),vec3(.35,.781,.24),yDay.y);
+   vec3 pink=vec3(2.56,1.54,1.688)*lightness+vec3(.076,.032,.042);
+   vec3 fresh=mix(newLeaf,pink,yDay.x*smoothstep(2.21,4.16,leaf.r/(.003+leaf.g)));
+   diffuseColor.rgb=mix(leaf, fresh, warm*awake);
+ }
+`
 const leafLight=`
  // Thin leaf transmission towards the sun, with stronger warm colours at
  // the lit margins of the crown and a cooler lower hemisphere.
@@ -30,7 +43,7 @@ const leafLight=`
  vec3 leafRGB=diffuseColor.rgb;
  vec3 transmitted=leafRGB*vec3(1.29,1.12,.71)*(.146+.56*veil)*(.23+.77*max(0.,-skyFace));
  float kdRel=dot(leafRGB,vec3(.2126,.7152,.0722));
- transmitted*=.26+.74*smoothstep(.014,.21,kdRel);
+ transmitted*=(.26+.74*smoothstep(.014,.21,kdRel))*(1.-.949*yDay.z)*(1.-.711*yDay.w);
  outgoingLight=reflectedLight.directDiffuse*1.086+reflectedLight.indirectDiffuse*vec3(.81,.94,1.12)+totalEmissiveRadiance*.45+transmitted;
 `
 export function unifyDistance(c){
@@ -48,6 +61,7 @@ export function unifyDistance(c){
      Object.assign(shader.uniforms,airUniforms)
      shader.vertexShader='varying vec3 vValleyRay;\n'+shader.vertexShader.replace('#include <fog_vertex>',distanceVertex)
      let f='varying vec3 vValleyRay;\n'+haze+shader.fragmentShader
+     if(leaf)f=f.replace('#include <color_fragment>',season)
      if(edge)f=f.replace('#include <alphatest_fragment>',leafCoverage)
      shader.fragmentShader=f.replace('#include <fog_fragment>','').replace('#include <opaque_fragment>',(leaf?leafLight:'')+localSky)
    }
