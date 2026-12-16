@@ -91,3 +91,18 @@ https://vortexgaming.io/postdetail/399732
 https://www2.city.kyoto.lg.jp/kotsu/busdia25/m/45330004.shtm
 https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/tika/travel_time.html
 Google Earth 和街景用于目视检查地势与布局，游戏没有打包其照片、地图影像或实景模型。
+
+《每周三，鸭川见》第一学期
+浅野凛的网格、发型、表情、衣装、票根和道具为本项目单独绘制、建模。剧情人物与校园活动为虚构，馆内陈设和通勤道路为游玩做了简化。
+京都大学附属图书馆楼层图与新生导览
+https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/map/floormap_kumainlib.pdf
+https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/service/freshman/mainlib_tour_slide.pdf
+鸭川三角洲与カンフォーラ餐厅
+https://www.pref.kyoto.jp/shinhakken/2801.html
+https://www.pref.kyoto.jp/tisantisho/tanto-syuzai01.html
+浅野凛的普通话配音采用原创台本，在本地通过 sherpa-onnx 与 Kokoro-82M v1.1-zh 合成，使用 @breezystack/lamejs 编码。游戏只包含录制好的语音片段，不包含语音模型、推理工具或编码器。
+Kokoro-82M v1.1-zh, hexgrad, Apache License 2.0
+https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+https://www.apache.org/licenses/LICENSE-2.0
+https://github.com/k2-fsa/sherpa-onnx
+https://github.com/breezystack/lamejs

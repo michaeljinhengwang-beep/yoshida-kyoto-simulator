@@ -33,7 +33,7 @@ const ids=process.argv.slice(2).filter(s=>s!=='phone')
   await act('chat','reach');await snap('chat')
   await act('day');await snap('day');await act('fast');await snap('wed')
   await act('choose:run');await snap('meet');await act('skip');await snap('jog')
-  await act('autoRun');await snap('first');await act('skip','choose:coach');await snap('commons')
+  await act('autoRun');await snap('first');await act('skip','sit','depart','choose:coach','lessonFinish');await snap('commons')
   await act('skip')
   for(const place of ['books','night','media','cafe','sunset','gym','shelf','silent','rain','bank','home']){
     await snap(place,()=>p.evaluate(place=>{

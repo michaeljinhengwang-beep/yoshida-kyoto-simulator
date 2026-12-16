@@ -15,6 +15,38 @@ const write = (name,data)=>fs.writeFileSync(path.join(out,name),data)
 const hash = b=>createHash('sha256').update(b).digest('hex')
 const step = 5*1024*1024
 const emitted = new Map()
+// Begin large data runs on a stable boundary. A new line of dialogue at
+// the top of a bundle then changes the script chunk, not all the textures,
+// motion and lighting after it. latin1 indices are byte offsets, even when
+// UTF-8 Chinese text occurs between payloads.
+function ranges(data){
+ const raw=data.toString('latin1')
+ const clusters=[]
+ for(const m of raw.matchAll(/[A-Za-z0-9+/=]+/g)){
+   if(m[0].length<19000)continue
+   const end=m.index+m[0].length,last=clusters.at(-1)
+   if(last&&m.index-last.end<42500)last.end=end
+   else clusters.push({start:m.index,end})
+ }
+ const starts=[0]
+ for(const {start,end} of clusters){
+  if(end-start<900000||start-starts.at(-1)<390000)continue
+  if(data.length-start<880000)break
+  starts.push(start)
+ }
+ starts.push(data.length)
+ const parts=[]
+ for(let j=0;j<starts.length-1;j++){
+  const end=starts[j+1]
+  for(let x=starts[j];x<end;){
+   let y=Math.min(end,x+step)
+   if(y<end&&end-y<step/4)y=x+Math.floor((end-x)/2)
+   parts.push(data.subarray(x,y))
+   x=y
+  }
+ }
+ return parts
+}
 function pack(input){
  // Cut directly from the file's UTF-8 bytes, keeping only the small UI
  // shell as text. Hash-identical sections are shared by both editions.
@@ -27,8 +59,10 @@ function pack(input){
  assert(head.includes('每周三，鸭川见 · 第一学期'),'Expected a public build in '+input)
  const files=[]
  let size=0
- for(let at=start+8;at<end;at+=step){
-   const src=bytes.subarray(at,Math.min(end,at+step))
+ const code=bytes.subarray(start+8,end),sections=ranges(code)
+ assert(sections.every(block=>block.length>0&&block.length<=step))
+ assert.equal(sections.reduce((n,b)=>n+b.length,0),code.length)
+ for(const src of sections){
    const file=gzipSync(src,{level:6})
    assert(gunzipSync(file).equals(src))
    const digest=hash(file), name='kyoto-'+digest.slice(0,18)+'.bin'

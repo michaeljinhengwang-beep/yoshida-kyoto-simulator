@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {poses} from './bodyLanguage.js'
 import {wardrobeTextures,compactWardrobe} from './wardrobeTextures.js'
 import {mobile} from './platform.js'
 import crowd from './crowdIndices.js'
@@ -115,8 +116,10 @@ export async function makeStudent(){
     })
     idle.time=(.65+id*2.798)%idle.getClip().duration
     let gait=.25+(id*.317)%1, jumpFoot=0
+    let body
     let smoothSpeed=0,stride=0,seat=0,leap=0,landing=0,airborne=false
-    function update(dt,{speed=0,air=false,vy=0,seated=false,time=0,cast=0,fly=false,skill='',sequence=-1,domain=false}={}){
+    function update(dt,{speed=0,air=false,vy=0,seated=false,time=0,cast=0,fly=false,skill='',sequence=-1,domain=false,stance=null}={}){
+      body?.reset()
       const damp=T.MathUtils.damp,step=T.MathUtils.smoothstep
       smoothSpeed=damp(smoothSpeed,Math.abs(speed),16,dt)
       const sit=+seated
@@ -139,7 +142,7 @@ export async function makeStudent(){
       if(air){
         gait=jumpFoot-.147+.18*step(-vy,-5,5)
       }else{
-        gait=(gait+dt*T.MathUtils.clamp(Math.abs(speed)/cycle,.38,2.04)+1)%1
+        gait=(gait+dt*T.MathUtils.clamp(Math.abs(speed)/(cycle*(1+(stance?.build||0)*.026+(stance?.posture||0)*.03)),.38,2.04)+1)%1
       }
       for(let i=0;i<gaits.length;i++){
         const {action,phase,duration}=gaits[i]
@@ -161,6 +164,7 @@ export async function makeStudent(){
       }
       model.position.y=-.026*landing
       overlay?.after(dt,cast,fly,blink,time,skill,idle.weight,sequence,domain)
+      if(stance&&hero<0)(body??=poses(root,model)).apply(stance)
     }
     update(0)
     function distance(squared,cost=0,shadow=true){
@@ -172,12 +176,20 @@ export async function makeStudent(){
       }
       quality=next
     }
+    const pack=model.getObjectByName('CampusKit'),dressed=pack?.geometry
+    let shoes
+    function backpack(on=true){
+      if(!dressed?.userData.shoes||hero>=0)return
+      if(!on&&!shoes){shoes=dressed.clone();shoes.setDrawRange(0,dressed.userData.shoes)}
+      pack.geometry=on?dressed:shoes
+    }
     function dispose(){
+      if(shoes){pack.geometry=dressed;shoes.dispose()}
       overlay?.dispose();mixer.stopAllAction();mixer.uncacheRoot(model)
       const rigs=new Set()
       model.traverse(o=>{if(o.skeleton)rigs.add(o.skeleton);if(hero>=0&&o.name==='Face-'+hero)o.material.dispose()})
       rigs.forEach(r=>r.dispose())
     }
-    return {wardrobe:template?-1:id,root,update,dispose,distance,get quality(){return quality}}
+    return {wardrobe:template?-1:id,backpack,root,update,dispose,distance,get quality(){return quality}}
   }
 }

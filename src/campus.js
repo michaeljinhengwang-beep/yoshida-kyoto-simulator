@@ -807,10 +807,18 @@ export default function build(c) {
     f.b(.302,1.128,0,.049,.037,.524,bronze);
     f.cy(.01,.379,0,.098,.098,.103,slate,12,0,0,Q)
   }
+  c.cycleRacks=[]
   for(let [x,z,a,n] of [[46,-101,Q-.16,5],[52,-94,Q-.16,4],[-43,-23,.56,4],[-172,-10,.1,3]]){
     let f=frame(x,z,a);
     for(let j=0;j<n;j++)bicycle(f.sub(0,(j-(n-1)/2)*.813,(rnd()-.5)*.273),[pine,0x9c412b,0x464540,0x4e686e,ash][j%5]);
     f.bl(0,0,1.761,n*.795)
+    c.cycleRacks.push({x,z,radius:n*.396+1.59})
+    f.b(0,.058,0,2.61,.058,n*.817+.37,c.mat('concrete',0xb6b9af))
+    for(let j=0;j<=n;j++)f.b(0,.088,(j-n/2)*.813,2.339,.004,.035,cream)
+    const side=-n*.419
+    f.b(-.807,.803,side,.044,1.543,.052,slate)
+    f.b(-.807,1.426,side,.044,.281,.759,ash)
+    for(let t of both)f.text('P　駐 輪 場',-.807+t*.024,1.426,side,.72,.24,cream,0x1f6461,'sans',t*Q)
   }
   campusSign(-55.8,-51.2,.947);campusSign(33.4,-28.6,-.792);campusSign(5.1,-9.4,-.683);
   const poster=frame(7.274,-7.631,-.683)

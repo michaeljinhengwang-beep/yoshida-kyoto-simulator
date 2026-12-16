@@ -5,7 +5,7 @@ const args=process.argv.slice(2),mobile=args.includes('mobile'),site=args.includ
 const url='https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/'
 const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')+'-'
 ;(async()=>{
- const T=await import('../src/term.js')
+ const T=await import('../src/term.js'),C=await import('../src/calculus.js')
  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-webgl','--mute-audio','--disable-extensions']})
  const errors=[],packs=new Set(),vert={width:390,height:844},hor={width:844,height:390}
  let p
@@ -21,7 +21,7 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
    return route.fulfill({path:path.resolve('dist/pages',f)})
   })
   if(!live&&!site)await p.context().setOffline(true)
-  const play=live?url:site?'https://localhost/yoshida-kyoto-simulator/':pathToFileURL(path.resolve('qa/'+(mobile?'touch':'qa')+'.html')).href
+  const play=live?url:process.env.STORY_FILE?pathToFileURL(path.resolve(process.env.STORY_FILE)).href:site?'https://localhost/yoshida-kyoto-simulator/':pathToFileURL(path.resolve('qa/'+(mobile?'touch':'qa')+'.html')).href
   const wait=n=>p.waitForTimeout(n)
   const data=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('yoshida.wednesday.1')||'{}'))
   const state=async()=>(await data()).game
@@ -34,6 +34,13 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
   const button=id=>'#wednesday button[data-w="'+id+'"]'
   const act=async(...labels)=>{for(let label of labels)await go(button(label))}
   const shot=async id=>{await wait(485);await p.screenshot({path:prefix+id+'.jpg',quality:93,scale:'css'})}
+  async function lesson(method){
+   const s=await state(),c=C.course(s),id=C.targetUnit(s,method)
+   const key=C.problem(id,s.d*7+s.p*21+c.practice+5*id+1,method==='teach'||C.level(c.units[id])>=3)
+   await act('exercise:'+key.index)
+   if(method==='teach')await act('reason:'+C.explainBack(key).index)
+   await act('lessonFinish')
+  }
   const step=()=>p.getAttribute('#wednesday','data-step')
   const phone=async()=>{if(mobile)await go('#semesterBtn');else await p.keyboard.press('p')}
   const load=async()=>{
@@ -71,8 +78,18 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
   await act('pauseRun');assert(await p.locator('#runCaption').textContent()=='已暂停')
   await act('pauseRun','autoRun')
   await shot('april')
-  await act('skip','choose:coach');await shot('coach');await act('skip')
+  await act('skip','nudge:0','sit','seatLens')
+  await shot('riverbank')
+  await act('depart','choose:coach')
+  await shot('study');await lesson('coach');await shot('coach');await act('skip')
   if(mobile)await p.setViewportSize(vert)
+  await shot('supper')
+  await act('supper:udon')
+  await shot('canteen')
+  await act('next')
+  await shot('atdinner')
+  await act('skip')
+  assert.equal((await state()).life.suppers,1)
   await act('places','go:books')
   assert.match(await p.locator('#where').textContent(),/2F/)
   await shot('2f')
@@ -91,7 +108,7 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
    assert.equal((await state()).custom[1],'review')
    await act('plan:balance','day')
    let turns=0,asked=false
-   const common={wed:'run',after:'coach',rain:'rainYes',invite:'dinner',cancelled:'check',night:'find',pledge:'promise',five:'run',marks:'results'}
+   const common={incident:'keepPlan',unlock:'laterPlan',evening:'stroll',wed:'run',after:'coach',rain:'rainYes',invite:'dinner',cancelled:'check',night:'find',pledge:'promise',five:'run',marks:'results'}
    const tally={}
    while(++turns<120){
     const s=await state(),evt=T.eventAt(s)
@@ -110,14 +127,23 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
     if(evt==='mid'||evt==='final'){
      await act('exam')
      if(evt==='mid')await shot('exam')
-     for(const q of T.tests[+(evt==='final')])await act('answer:'+q[2])
+     await act('askClass')
+     assert.match(await p.locator('.exam-note').textContent(),/另一个考场/)
+     const paper=(await state()).life.paper
+     assert.equal(paper.questions.length,5)
+     for(const i of [4,0,2,1,3])await act('question:'+i,'answer:'+paper.questions[i].index)
+     await act('submitExam','handIn')
+     assert.equal((await state())[evt],null)
     }else{
      const id=evt==='invite'?s.invite.id:evt==='after'&&s.pledge?'teach':common[evt]
-     if(evt==='rain'||evt==='cancelled')await act('chat')
+     if(evt==='rain'||evt==='cancelled'||evt==='evening')await act('chat')
      if(evt==='rain')await shot('rain-chat')
      if(!id)throw Error('No option for '+evt)
      await act('choose:'+id)
      if(id==='run')await act('autoRun')
+     if(['team','coach','teach'].includes(id))await lesson(id)
+     if(id==='rainYes'){await act('startRain');await shot('umbrella');await act('rainSkip')}
+     if(id==='stroll'){await act('amble');await shot('walk');await act('depart')}
      if(evt==='night'||s.invite?.rain||id==='film'||evt==='five'){
        await act('next');await shot(evt==='night'?'night':evt==='five'?'five':id)
      }
@@ -131,8 +157,19 @@ const prefix='qa/'+(live?'live-':site?'site-':'')+(mobile?'portable':'semester')
    assert(last.results&&last.final>=60&&last.nightTalk)
    await phone();await shot('blank')
    assert.equal(await p.locator(button('fast')).count(),0)
+   assert.match(await p.locator('.no-duty').textContent(),/暂无任务/)
+   if(args.includes('bench')){
+    await act('places','river','waitHere')
+    await p.waitForSelector(button('answerBench:4'),{timeout:35500})
+    await shot('text')
+    await act('answerBench:4')
+    await p.waitForSelector(button('bottles'),{timeout:33500})
+    await act('bottles');await wait(1382);await shot('water')
+    await act('walkNext','trueAnswer','confessHere')
+   }else{
    await act('chat','last:0','last:1','last:2');await shot('august')
    await input.fill('因为我想见你。');await input.press('Enter')
+   }
    await act('next','next');await shot('confess')
    await act('skip');await shot('ending')
    const close=await data()

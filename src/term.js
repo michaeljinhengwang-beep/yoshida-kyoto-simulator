@@ -1,5 +1,11 @@
 // First semester. A day advances only on a deliberate action. All transitions
 // are local and serialisable, including unfinished invitations and replies.
+import {workoutResult,exercises} from './training.js'
+import {reviseEvent,planned,execute,incident,resolveIncident,evening} from './termBlocks.js'
+import {finishRain} from './rainWalk.js'
+import {placeAt} from './cycling.js'
+import {course,learn,preparedness,mistake,sketches,targetUnit,tree} from './calculus.js'
+import {life,rememberRun,bond,remember,grow,chatMemory,dailyMessage} from './life.js'
 export const year=2026
 export const slots=['上午','下午','傍晚','夜间']
 export const hours=[9*60,14*60+30,18*60+10,21*60+40]
@@ -21,13 +27,14 @@ export const options={
  practice:['独立刷题','刷题','动笔练习，增强解题能力','shelf'],
  review:['整理错题','复盘','把以前的错误重新做一遍','silent'],
  jog:['河边轻跑','慢跑','训练耐力，放松心情','bank'],
- gym:['力量训练','力量','提升体能，消耗较大','gym'],
+ gym:['健身房','训练','六项器械与拉伸','gym'],
  meal:['吃份定食','午餐','恢复精力，改善下次训练状态','cafe'],
  rest:['放空一会儿','放松','恢复精力，缓解压力','tree'],
  sleep:['回家睡觉','睡觉','睡到明天早上','home'],
  late:['熬夜复习','熬夜','多一轮练习，减少睡眠','night'],
  coach:['听凛讲题','听讲','她会带着你推导例题','commons'],
  teach:['把题讲给凛','互教','合上答案，自己从头推导','commons'],
+ screening:['独自看短片','放映厅','去附图三楼，看一部无声动画','screen'],
  film:['一起看电影','电影','去三楼挑一部老电影','media'],
  walk:['去鸭川散步','散步','沿着河堤走一段路','bank'],
  dinner:['一起吃饭','吃饭','找一张靠窗的双人桌','cafe'],
@@ -56,7 +63,7 @@ function shift(s,changes){
  for(const [k,v] of Object.entries(changes))s[k]=clip(s[k]+v)
 }
 export function firstTerm(){
- return {version:1,d:0,p:0,notice:0,place:'board',plan:'balance',custom:['lecture','practice','rest','sleep'],
+ const s={version:1,d:0,p:0,notice:0,place:'board',plan:'balance',custom:['lecture','practice','rest','sleep'],
    know:24,solve:11,fit:16,energy:86,stress:18,food:0,trust:0,heart:0,rKm:.84,
    runs:0,attend:0,missed:0,excused:0,dates:0,studied:0,hours:0,taught:0,wrong:0,
    fatigue:0,slept:0,late:0,rinLearn:0,mid:null,final:null,rinScore:null,results:false,ran5:false,
@@ -64,14 +71,17 @@ export function firstTerm(){
    invite:null,afterRun:false,rain:false,dinner:false,crisis:'',pledge:false,nightTalk:false,
    lastKm:0,pace:0,freeChats:0,route:'',ending:null,film:null,replyStep:0,open:false,
    paid:false,bookmark:false,met:false,finished:false,planRuns:0,replyCounts:{},lastDate:-9}
+ course(s)
+ return s
 }
 export const hasContact=s=>s.notice>=2
 export const inviteOK=s=>s.met&&chapter(s)>=1&&s.d<dates.final&&!s.finished
 export const busyRin=s=>s.d>=dates.cancel&&s.d<=68||s.d===dates.final||s.d===dates.mid
-export const ink=s=>s.trust<13?'刚开始熟悉':s.trust<32?'愿意聊起日常':s.trust<55?'会分享心事':'能把沉默交给你'
+export const ink=s=>s.finished&&s.ending===0?'明天也见。':busyRin(s)?'正在自习':s.p===3?'静音中':s.d===44?'借一把伞。':s.d>=114?'夏休み':s.pledge?'这次不讲答案。':['找一名跑伴。','练习跑到桥下。','喜欢收集车票。','下雨天也要吃饭。','五公里，练习中。','这个暑假。'][bond(s)]
 export const eventAt=(s,d=s.d,p=s.p)=>{
  if(s.finished)return ''
- if(s.notice<2)return s.notice?'contact':'board'
+ if(s.notice<2&&!s.independent)return s.notice?'contact':'board'
+ if(s.independent&&d!==dates.mid&&d!==dates.final&&d!==dates.marks)return reviseEvent(s,d,p)
  if(d===dates.mid&&p===0)return 'mid'
  if(d===dates.cancel&&p===1)return 'cancelled'
  if(d===dates.cancel&&p===3&&!s.crisis)return 'night'
@@ -81,9 +91,61 @@ export const eventAt=(s,d=s.d,p=s.p)=>{
  if(d%7===2&&p===1&&d<=dates.last)return d===dates.rain&&s.met?'rain':d===dates.last?'five':'wed'
  if(s.invite&&s.invite.d===d&&s.invite.p===p)return 'invite'
  if(s.afterRun&&d===s.d&&p===2)return 'after'
- return ''
+ return reviseEvent(s,d,p)
 }
-export const eventNames={board:'公告栏上的手写招募',contact:'给招募人发消息',mid:'微积分 · 期中考试',cancelled:'被取消的约定',night:'还亮着的那盏灯',pledge:'离期末还有三周',final:'微积分 · 期末考试',marks:'查收成绩',wed:'与浅野凛一起跑步',five:'与浅野凛一起跑步',rain:'雨里的消息',invite:'与凛见面',after:'跑完以后'}
+export const eventNames={unlock:'期末倒计时 · 14 天',incident:'计划外的小插曲',evening:'在模拟卷的最后一页',board:'公告栏上的手写招募',contact:'给招募人发消息',mid:'微积分 · 期中考试',cancelled:'被取消的约定',night:'还亮着的那盏灯',pledge:'离期末还有三周',final:'微积分 · 期末考试',marks:'查收成绩',wed:'与浅野凛一起跑步',five:'与浅野凛一起跑步',rain:'雨里的消息',invite:'与凛见面',after:'跑完以后'}
+// The walk from the library to the canteen fits between the evening
+// and night slots. It never intercepts the player's "next event" button.
+export const supperMenu={
+ rice:['亲子丼','补充精力'],
+ udon:['狐狸乌冬','减轻压力'],
+ split:['各点一种，分着吃','多坐一会儿']
+}
+export const supperOpen=s=>{
+ if(s.finished||!s.met||s.p!==3||s.d%7!==2||s.d>=dates.last||s.independent)return false
+ const prev=s.log.at(-1),run=s.log.at(-2)
+ return prev?.d===s.d&&prev.p===2&&['teach','team','coach'].includes(prev.what)&&run?.d===s.d&&run.what==='run'
+}
+export const wallTime=s=>{
+ const when=supperOpen(s)?19*60:s.afterRun&&s.p===2?17*60:eventAt(s)==='wed'||eventAt(s)==='five'?15*60:hours[s.p]
+ return when+Math.min(119,s.life?.bikeMinutes||0)
+}
+export function supper(s,key){
+ if(!supperOpen(s)||!Object.hasOwn(supperMenu,key))return
+ const b=life(s),split=key==='split',rice=key==='rice',same=b.lastDish===key
+ const k=b.suppers||0,shy=bond(s)<2
+ const first=[
+  '收起笔记走到餐厅。两份晚饭还冒着热气。',
+  '凛|再问一题。你跑了八百米，我也跑了八百米。',
+  '我|两个人一共一千六？',
+  '凛|不对。请问我们现在，饿不饿？'
+ ]
+ const dishes={
+  rice:['凛|碗边那一小块蛋，不喜欢吃吗？','我|舍不得。习惯把最好的留到最后。','她把自己那一块也夹了过来。'],
+  udon:['凛|油豆腐都泡到汤里去了。','我|这样才好吃。','她拿筷子轻轻一按。等到最后，才把那块夹起来。'],
+  split:shy?['我|我想尝尝你那份，拿一小碗来换？','她认真地把两份都分成一半。连葱花也分了。']:
+   ['凛|上次还拿大碗比，想着怎么分才算公平。','我|现在呢？','凛|你的那份好吃一点。']
+ }
+ let lines=k===0&&s.runs===1?first:dishes[key]
+ if(k>0&&same)lines=[
+  '凛|我就知道。还没走到窗口，你就已经在看那边了。',
+  '我|上次来，我点的什么？','凛|'+supperMenu[key][0]+'。你连坐的位置都没换。'
+ ]
+ if(s.d>=70&&s.d<=80&&s.nightTalk)lines=[
+  '我们没有把习题册带来。','凛|上个星期，一个人吃的时候，才发现这首曲子好长。',
+  '我|今天还长吗？','凛|……咦，已经放完了。'
+ ]
+ if(s.d>=107)lines=[
+  '她把用过的餐券翻过来，在背面写日期。','我|这张也留着吗？',
+  '凛|最早那张已经褪色了。我怕记不清，就从四月那张开始，一张一张描过了一遍。'
+ ]
+ settle(s);stamp(s,'supper')
+ b.suppers=k+1;b.lastDish=key;b.district='campus';b.bikeMinutes=0
+ shift(s,{energy:rice?27:18,stress:key==='udon'?-18:-8,food:27,trust:same?0:1,heart:split&&!same?1:0})
+ remember(s,'supper','一节微积分，一趟鸭川，还有窗边那张两个人的餐桌。')
+ s.lastDate=s.d
+ return scene('cafe','晚上七点 · '+supperMenu[key][0],lines,{pair:true,supper:key})
+}
 export function nextEvent(s){
  if(s.finished||s.d>=dates.empty)return null
  for(let d=s.d;d<dates.empty;d++)for(let p=d===s.d?s.p:0;p<4;p++){
@@ -109,50 +171,70 @@ function settle(s){
  if(s.pending){line(s,false,s.pending.body);s.pending=null}
 }
 function wake(s){
+ const b=life(s)
+ dailyMessage(s,(t,k)=>line(s,false,t,k))
+ if(b.midGrade&&s.d>=b.midGrade.day){
+  s.mid=b.midGrade.total
+  memo(s,'期中 '+s.mid+' 分。'+b.midGrade.note)
+  shift(s,{stress:s.mid<60?16:4})
+  if(hasContact(s))line(s,false,'期中放榜了，手机的「状态」里可以查。那道切线题，我交卷后才想起要验坐标。')
+  b.midGrade=null
+ }
  if(s.d===dates.rain&&s.met){
   s.rain=true
   line(s,false,'下得好大。我带的伞在校门口就翻过去了。')
  }
- if(s.d===dates.cancel){
+ if(s.d===dates.cancel&&hasContact(s)){
   line(s,false,'今天不跑了。抱歉。')
  }
  if(s.d===30&&s.met)line(s,false,'天气预报说有风。我把书签夹在书里了。上次被吹跑，你追得比跑步还快。')
  if(s.d===79&&s.met&&s.trust>=24)line(s,false,s.nightTalk?'上次你在学習室门外等我，我其实看见了。谢谢你没催我。':'前阵子没好好回你消息。今天慢慢来，好吗？')
  if(s.d===100&&s.pledge)line(s,false,'我把答案页用夹子夹住了。你先讲，我听。')
- if(s.d===114)line(s,false,s.runs>=7?'今天我想从第一步跑到最后一步。能帮我拿着表吗？':'最后一个周三了。今天想去河边走走。')
+ if(s.d===114&&hasContact(s))line(s,false,s.runs>=7?'今天我想从第一步跑到最后一步。能帮我拿着表吗？':'最后一个周三了。今天想去河边走走。')
  if(s.d===25||s.d===56||s.d===86) memo(s,months[chapter(s)])
 }
 function next(s,what,night=false){
+ const b=life(s)
+ b.district=placeAt(options[what]?.[3]||what);b.bikeMinutes=0
  settle(s);stamp(s,what);s.afterRun=false
+ if(s.d>=dates.empty){s.p=Math.min(3,s.p+1);return}
  if(s.p===3||night){
    const awake=what==='late'
    s.late=awake?s.late+1:0
    if(awake)s.slept++
-   const recovery=(awake?14:45)+Math.min(9,s.fit*.08)+(night&&s.p<3?14:0)
+   const recovery=(awake?14:45)+Math.min(13,s.fit*.08+.095*(b.body.recovery-26))+(night&&s.p<3?14:0)
    shift(s,{energy:recovery,stress:awake?6:-11,fatigue:awake?16:-14,food:-17})
    s.d++;s.p=0;s.asks=0;wake(s)
  }else s.p++
+ revealWalk(s)
 }
 export function pinNotice(s){
  if(s.notice===0){s.notice=1;memo(s,'公告栏 · 一张用蓝笔写的招募纸。')}
 }
+export function independent(s){
+ if(s.finished||s.notice>=2)return false
+ if(!s.independent)memo(s,s.notice?'先按自己的节奏生活。招募纸上的联系方式，我抄进了笔记本。':'先把自己的生活安排好，过几天再看看公告栏。')
+ s.independent=true
+ return true
+}
 export function reachOut(s){
- if(s.notice!==1)return false
- s.notice=2
+ if(s.notice!==1||s.finished||s.d>=dates.last)return false
+ s.notice=2;s.independent=false
  line(s,true,'你好，公告栏上那张找跑伴的纸，是你贴的吗？')
  line(s,false,'是的！我是浅野凛。你也上周一的微积分课吗？')
  line(s,true,'嗯。我刚拿到试卷。我们两个应该很需要对方。')
- line(s,false,'那就星期三下午，两点半，出町柳那边的河堤。看见蓝色发带就是我。')
+ line(s,false,'那就星期三下午三点，出町柳那边的河堤。看见蓝色发带就是我。')
  memo(s,'手机里多了一个名字，日程里多了一个星期三。')
  return true
 }
 export function available(s){
- if(eventAt(s)||s.finished)return []
+ if(eventAt(s)||s.finished||s.d===dates.empty&&s.p===3)return []
  const m=chapter(s),all=['read','jog','rest','meal']
  if(s.p===0&&s.d%7<5&&s.d<116)all.unshift('lecture')
  if(m>0)all.push('practice','review','gym')
  if(s.p===3)return ['sleep','late']
- if(s.p===2)all.push('sleep')
+ all.push('screening')
+ if(s.p===2&&s.d<dates.empty)all.push('sleep')
  return all
 }
 function study(s,n,q,effort,score=0){
@@ -163,21 +245,24 @@ function study(s,n,q,effort,score=0){
 function eat(s){
  shift(s,{energy:27,stress:-9,food:32})
 }
-function train(s,strong=false){
+function train(s){
+ grow(s,{endurance:.945,balance:.29,recovery:.379,fat:-.041})
  const drained=s.energy<28||s.fatigue>52
- shift(s,{fit:(strong?2.13:1.23)*(drained?.33:1)*(1+s.food*.003),
-  stress:drained?6:-8,fatigue:(strong?18:7)*(drained?1.4:1),energy:-(strong?27:18)+s.fit*.073,food:-9})
+ shift(s,{fit:1.23*(drained?.33:1)*(1+s.food*.003),
+  stress:drained?6:-8,fatigue:7*(drained?1.4:1),energy:-18+s.fit*.073,food:-9})
 }
-function regular(s,id){
+function regular(s,id,session){
+ if(!session?.studied)learn(s,id)
  switch(id){
   case 'lecture':study(s,1.22,.025,11);break
   case 'read':study(s,.75,.025,8,-5);break
-  case 'practice':study(s,.21,1.08,18);s.wrong++;break
-  case 'review':study(s,.39,s.wrong?1.34:.53,13,-2);s.wrong=Math.max(0,s.wrong-1);break
-  case 'gym':train(s,true);break
+  case 'practice':study(s,.21,session?.assisted?.05:1.08,18);if(!session||session.assisted)s.wrong++;break
+  case 'review':study(s,.39,session?.assisted?.08:s.wrong?1.34:.53,13,-2);if(!session?.assisted)s.wrong=Math.max(0,s.wrong-1);break
+  case 'gym':workoutResult(s,session?.workout);break
   case 'jog':train(s);break
-  case 'late':study(s,.56,.84,23,6);s.wrong++;break
+  case 'late':study(s,.56,session?.assisted?.114:.84,23,6);if(!session||session.assisted)s.wrong++;break
   case 'meal':eat(s);break
+  case 'screening':shift(s,{energy:13,stress:-16,fatigue:-5});break
   case 'rest':shift(s,{energy:21,stress:-14,fatigue:-8});break
   case 'sleep':break
   default:throw Error('Unknown ordinary action '+id)
@@ -195,11 +280,29 @@ const ordinary={
  late:['钟过了十二点。最后一道题算对了，明早的闹钟却只剩五个小时。','看到同一行字第三遍，我终于肯合上书了。'],
  sleep:['把手机翻过去。窗帘的缝里慢慢亮起来。','这一觉睡到了闹钟响起。']
 }
-export function activity(s,id){
+export function activity(s,id,session){
  if(!available(s).includes(id))return
  const [, , ,place]=options[id],tired=s.energy<26||s.stress>73
+ if(id==='lecture'){
+  const unit=targetUnit(s,'lecture'),newTopic=!course(s).units[unit].open
+  regular(s,id);next(s,id)
+  return scene('hall','微积分 Ⅰ · '+tree[unit][0],[
+   newTopic?'教授在黑板上写下新一节的题目。手机的知识树里也多了一页。':'我坐在前排，把今天的例题抄在了左边那页。',
+   '教授|'+sketches[unit][2],tired?'回过神来，最后一行已经被擦掉了。':'我在旁边留了一块空白，准备下课自己再做一次。'
+  ],{lecture:unit,brief:true})
+ }
+ if(id==='screening'){
+  regular(s,id);next(s,id)
+  return scene('screen','各駅停車',['三楼放映厅。今天是学生映像社的无声短片《各站停车》。','小小的电车，经过了很长的桥。','放映结束以后，我把片尾曲的名字写在了车票背面。'],{projection:true})
+ }
  const msg=ordinary[id][(s.d+s.p+s.hours)%2]
- regular(s,id);next(s,id,id==='sleep')
+ regular(s,id,session);next(s,id,id==='sleep')
+ if(id==='gym'&&session?.workout){
+  const {score,id:kind}=session.workout,rate=Math.round(score*100)
+  return scene(place,exercises[kind][0]+' · 练习结束',[
+   kind==='stretch'?'肩膀松了下来，好像能睡个好觉。':rate>75?'最后一次和第一次一样稳。刚进学校的时候可做不到。':'擦掉额头上的汗。下一组，还是别这么着急了。',
+   '本组完成度 '+rate+'%。'+(tired&&kind!=='stretch'?'太累了，今天训练的收益打了折。':'训练记录已经存到手机「状态」里。')],{brief:true})
+ }
  return scene(place,options[id][0],[msg,...(tired&&['lecture','practice','review','gym','late'].includes(id)?['累得有点走神，今天只记住了一小半。']:[])],{brief:true})
 }
 
@@ -225,10 +328,10 @@ const outings={
   ['我|要不要休息一下？','凛|我以前觉得一起学习总得有人负责讲题。','凛|刚刚安安静静的，也很好。']
  ]
 }
-function spend(s,id){
+function spend(s,id,session){
  const desk=id==='team'
  const together=s.energy>=23
- if(desk){study(s,.56,.74,13,-3);s.rinLearn++}
+ if(desk){if(!session?.studied)learn(s,'team');study(s,.56,session?.assisted?.086:.74,13,-3);s.studied++;s.rinLearn++}
  else if(id==='dinner')eat(s)
  else shift(s,{energy:id==='walk'?-8:3,stress:-12,fit:id==='walk'?.54:0})
  if(!desk)s.dates++
@@ -236,10 +339,10 @@ function spend(s,id){
  shift(s,{heart:together?(desk?2:4):1,trust:together?2:1})
  s.lastDate=s.d
 }
-export function ask(s,id){
+export function ask(s,id,custom=''){
  if(!inviteOK(s)||!datesOut.includes(id))return
  settle(s)
- line(s,true,datesText[id])
+ line(s,true,custom?String(custom).slice(0,120):datesText[id])
  const decline=body=>{line(s,false,body);return false}
  if(s.invite)return decline('我们已经约好了呀。先见这一面吧。')
  if(busyRin(s)||s.d>=115)return decline('我还在赶复习进度。等考试结束好吗？')
@@ -249,7 +352,7 @@ export function ask(s,id){
  for(let d=s.d;d<=s.d+2;d++){
   if([dates.rain,dates.cancel,dates.mid,dates.final,dates.pledge].includes(d)||d>=116||d%7===2)continue
   for(const p of (id==='dinner'?[2]:id==='film'?[1]:[1,2])){
-   if(d===s.d&&p<s.p||eventAt(s,d,p))continue
+   if(d===s.d&&p<s.p||eventAt(s,d,p)||planned(s,d,p))continue
    const when=(d===s.d?'今天':d===s.d+1?'明天':dayInfo(d).date)+slots[p]
    s.invite={id,d,p}
    line(s,false,'好呀，'+when+'。'+({dinner:'我会早点去占座。',team:'二楼窗边，我带草稿纸。',film:'我去找放映时间！',walk:'还是在老地方碰头。'})[id],'invite')
@@ -274,11 +377,20 @@ function planSlot(s){
  if(plan==='together')return [w%2===0?'rest':'meal',d%2?'read':'jog',inviteOK(s)&&!busyRin(s)&&s.lastDate<=d-4&&d%3!==0&&s.trust>=9?'out':'rest'][p]
  return [campus,w===5||w===1?(m&&d%2?'gym':'jog'):d%2?check:study,w===4?'jog':d%2?'meal':'rest'][p]
 }
+export function followPlan(s){
+ if(eventAt(s)||!planned(s)||s.finished)return
+ const slot=execute(s)
+ if(!slot)return
+ next(s,slot.late?'late':'schedule')
+ if(s.p)life(s).district=placeAt(slot.place)
+ return scene(slot.place,'按课表度过',[slot.summary+'。'+(slot.late?'为了赶进度，今天又睡晚了。':'这一段时间用完了。')],{brief:true,pair:slot.subjects.includes('date')})
+}
 export function fast(s,days=999){
  if(eventAt(s)||s.d>=dates.empty||s.finished)return 0
  const start=s.d
  let n=0
  while(s.d<dates.empty&&s.d-start<days&&!eventAt(s)){
+  if(planned(s)){followPlan(s);n++;continue}
   const id=planSlot(s)
   if(id==='out'){
    const type=['walk','dinner','film'][(s.d+s.dates)%3]
@@ -312,13 +424,15 @@ export function target(s){
  const v=s.d===dates.last?5:Math.min(s.d<25?1.7:s.d<56?3.18:4.81,s.rKm)
  return Math.round(v*100)/100
 }
-export function runWith(s,pace=.78){
+export function runWith(s,pace=.78,play=null){
  const e=eventAt(s)
  if(!['wed','five'].includes(e))return
  const last=e==='five',first=!s.met
  const route=Math.floor(s.d/7)
  const ready=s.energy>=24&&s.fit>26&&s.fatigue<84
  pace=clip(pace,1)
+ const remarks=play?rememberRun(s,play):[]
+ if(!play)grow(s,{endurance:1.18,balance:.26})
  const achieved=last&&s.rKm>=4.55&&s.runs>=8&&ready&&pace>.28
  const km=first?.84:last?(achieved?5:Math.min(4.72,s.rKm)):Math.min(target(s),.86+s.fit*.067+.021*s.energy)
  s.lastKm=Math.round(km*100)/100;s.runs++;s.attend++
@@ -331,7 +445,8 @@ export function runWith(s,pace=.78){
  const nick=first?'不到一公里':last?'最后一场例跑':s.lastKm.toFixed(2)+' km'
  next(s,'run')
  if(!last)s.afterRun=true
- return scene('bank',nick,lines,{pair:true,run:true})
+ const start=play?.crash?['凛|你好厉害啊，跑得这么快。','我|其实我平时经常……','我蹲在了鸭川旁边。凛也蹲下，认真地等我把这句话说完。']:play?.rested&&play.spare?['凛|你是为了等我才说累的吧？','我|……其实我还能跑。']:play?.water?[play.fountain?'在河堤边的饮水台轮流接了水，休息了一会儿。':'便利店的冷气迎面扑过来。我们在屋檐下喝完了水。']:[]
+ return scene('bank',nick,[...start,...lines,...remarks],{pair:true,run:true,crash:!!play?.crash})
 }
 export function turnDown(s,polite){
  if(!['wed','five','invite'].includes(eventAt(s)))return
@@ -351,7 +466,13 @@ export function turnDown(s,polite){
 
 export function choices(s){
  const e=eventAt(s)
+ if(e==='incident')return ['acceptChange','keepPlan',...(incident(s).spare?['buffer']:[])]
+ if(e==='evening'){
+  const t=life(s).timetable
+  return ['stroll','mock',...(t.spare||t.finished>=6?['makeRoom']:[])]
+ }
  return ({
+  unlock:['schedule','laterPlan'],
   wed:['run','cancel','miss'],five:['run','cancel','miss'],
   after:[s.pledge?'teach':'coach',...(s.d>=25?['team','dinner']:[]),'free'],
   rain:['rainYes','rainNo'],cancelled:['check','respect','cold'],night:['stay','find','replan','distant'],
@@ -359,15 +480,41 @@ export function choices(s){
  })[e]||[]
 }
 export const answers={
+ schedule:'打开两周课表',laterPlan:'先用原来的计划',stroll:'好，我来陪你走走。',mock:'我想先把模拟卷做完。',makeRoom:'我留出了时间，我们走吧。',buffer:'用一格机动时间',
  rainYes:'好，我带伞来接你。',rainNo:'刚吃过了。下次一起吧。',
  check:'怎么了？要不要聊聊？',respect:'好，想独处一会儿也没关系。',cold:'随你吧。',
  stay:'留在家里，先复习自己的功课',find:'去学習室24找她，听她说完',replan:'带上两个人的课表去找她',distant:'把手机翻过去，不再等她',
  promise:'最后三周，我们换个办法',alone:'剩下的时间，我想自己安排',
  results:'拆开成绩单'
 }
-export function arrange(s,id){
+export function arrange(s,id,session){
  const e=eventAt(s)
  if(!choices(s).includes(id))return
+ if(e==='unlock'){
+  life(s).timetable.seen=true
+  return scene('books','还有十四天',['收起这张课表。想改计划的时候，可以从日程里再打开。'],{brief:true})
+ }
+ if(e==='incident'){
+  const step=resolveIncident(s,id)
+  if(!step)return
+  if(step.key==='ping'){
+   line(s,true,step.yes?'一会儿见。':'今天有点来不及了。把晚霞拍给我看吧。')
+   line(s,false,step.yes?'那就在之前那把长椅。':'好呀，先把你的事做完。')
+  }
+  if(step.spend){
+   const slot=execute(s,true)
+   next(s,slot?.late?'late':'schedule')
+  }
+  return scene(step.key==='ping'&&step.yes?'bank':step.key==='group'&&step.yes?'cafe':'books',step.title,[step.message,id==='buffer'?'用掉了一格机动时间，原来的安排还在。':step.spend?'这件事占去了本时段第一格。':'接着按原来的安排生活。'],{brief:true,pair:step.key==='ping'&&step.yes})
+ }
+ if(e==='evening'){
+  const back=evening(s,id)
+  if(!back)return
+  line(s,true,answers[id]);line(s,false,back.listen?'我在北边的桥下等你。':'没关系。今晚也早点睡哦。')
+  next(s,back.listen?'walk':'practice')
+  return scene(back.listen?'sunset':'home',back.listen?'没有戴表的晚上':'模拟卷的最后一页',back.listen?
+   [back.text,'凛|其实没有什么特别的事。就是天这么好，想找个人一起走。','我|那就多走一个路口。','凛|下个路口也是这么说的吧。']:[back.text,'夜深了。我终于独自做完了一整套题。'],{pair:back.listen,walk:back.listen})
+ }
  if(id==='cancel'||id==='miss')return turnDown(s,id==='cancel')
  if(id==='run')return runWith(s)
  if(e==='rain'){
@@ -379,15 +526,17 @@ export function arrange(s,id){
    s.invite={d:s.d,p:2,id:'dinner',rain:true}
    shift(s,{heart:6,trust:3})
   }else line(s,false,'好。下回提前问你。')
+  const weather=session?.rain?finishRain(s,session.rain):null
   next(s,'rain')
-  return scene('rain','一把伞',[s.dinner?'下午的跑步取消了。傍晚，多了一件从来没约定过的事。':'窗外的雨下到很晚。这是她第一次在约定之外问我有没有空。'],{brief:true})
+  return scene('rain','一把伞',[weather||(s.dinner?'下午的跑步取消了。傍晚，多了一件从来没约定过的事。':'窗外的雨下到很晚。这是她第一次在约定之外问我有没有空。')],{brief:true})
  }
  if(e==='invite'||e==='after'){
   const rainy=!!s.invite?.rain
   s.invite=null
   if(datesOut.includes(id)){
-   const pair=outings[id],story=rainy?['她在檐下甩了两下伞。发梢还挂着水珠。','凛|刚才打了好几遍，最后只发出去一句「你吃晚饭了吗」。','我|下次不用等下雨。','凛|嗯。那你也要主动问我。']:id==='dinner'&&s.paid?pair[1]:pair[s.dates===0?0:(s.d+s.dates)%pair.length]
-   spend(s,id);next(s,id)
+   const pair=outings[id],story=rainy&&life(s).umbrella?.bought?['门后，隔着一双鞋的距离，靠着两把伞。','我|刚才，我只顾着看脚底下。抱歉。','凛|下次要是挤不下，直说就好了。']:rainy?['她在檐下甩了两下伞。发梢还挂着水珠。','凛|刚才打了好几遍，最后只发出去一句「你吃晚饭了吗」。','我|下次不用等下雨。','凛|嗯。那你也要主动问我。']:id==='dinner'&&s.paid?pair[1]:pair[s.dates===0?0:(s.d+s.dates)%pair.length]
+   spend(s,id,session);next(s,id)
+   if(id==='film')return scene('screen','各駅停車',['灯灭了。两个人的影子落在同一排座椅上。',...story],{projection:true,pair:true})
    return scene(options[id][3],rainy?'雨停之前':options[id][0],story,{pair:true,rainy})
   }
   if(id==='free'){
@@ -395,10 +544,15 @@ export function arrange(s,id){
    return scene('bank','各自的傍晚',['在车站分手。我沿着河堤走回了吉田。'],{brief:true})
   }
   const teach=id==='teach',enough=s.energy>20
-  study(s,teach?.85:2.15,teach?2.64:.09,14)
+  if(!session?.studied)learn(s,id)
+  study(s,teach?.85:2.15,teach&&!session?.assisted?2.64:.09,14)
   shift(s,{trust:enough?2:0,heart:enough?1:0})
   s.studied++
-  if(teach){s.taught++;s.rinLearn++}
+  if(teach&&!session?.assisted){s.taught++;s.rinLearn++}
+  if(teach&&session?.assisted){
+   next(s,id)
+   return scene('commons','留到下次的一题',['我|今天好像还讲不清楚。','凛|没关系。下次换你给我讲，答案先折起来。'],{pair:true})
+  }
   const talks=[
    ['凛|我讲得是不是太快了？','我|你刚写完的那一页，可以先别翻吗？','凛|行。我把车票夹在这儿。'],
    ['凛|这里有一处漏了括号。','我|能用蓝笔圈起来吗？','凛|可以。车票上也给你画了一个。'],
@@ -443,11 +597,23 @@ export function arrange(s,id){
   return scene('commons','还有三周',s.pledge?['凛|从今天开始我不动笔啦。你把它讲给我听。','我|那最后一个星期三，我只陪跑。五公里，你来决定速度。','她在车票背面，认认真真地画了两个空方格。']:['我把剩下三周的习题装进包里。','凛|好。那我们的目标，就自己写在心里。'],{pair:true})
  }
  if(e==='marks'){
+  const b=life(s)
+  if(b.finalGrade){s.final=b.finalGrade.total;s.rinScore=b.finalGrade.rinScore;b.finalGrade=null}
   s.results=true
-  memo(s,'期末 '+s.final+' 分。'+(s.ran5?'五公里那一格也打了勾。':'上一次并肩走到了桥边。'))
+  memo(s,'期末 '+s.final+' 分。'+(s.ran5?'五公里那一格也打了勾。':s.met?'上一次并肩走到了桥边。':'从四月走到了八月。'))
   const passed=s.final>=60
   next(s,'marks')
   return scene('hall','微积分 · '+s.final+' 分',[passed?'我把试卷翻过来又看了一次。每一步，都是我自己的字。':'差了 '+(60-s.final)+' 分。暑假的第一件事，是把没做完的题带回家。',s.rinScore<60?'凛也要准备补考。我们这段时间，给彼此留了太多空闲。':s.ran5?'车票背面，五公里那个方格里已经打上了勾。':'这学期的课全部结束了。'],{score:s.final})
+ }
+}
+export function revealWalk(s){
+ if(s.d===113&&s.p===2&&eventAt(s)==='evening'&&!life(s).timetable.notified){
+  life(s).timetable.notified=true
+  line(s,false,'你现在有空吗？');line(s,false,'我有点想出去走走。')
+ }
+ if(eventAt(s)==='incident'&&incident(s).key==='ping'&&life(s).timetable.pingDay!==s.d){
+  life(s).timetable.pingDay=s.d
+  line(s,false,'河堤那边的天好好看。要不要出来喝杯冰茶？')
  }
 }
 export function revealRain(s){
@@ -456,27 +622,40 @@ export function revealRain(s){
  line(s,false,'今天不用跑步了。')
  line(s,false,'……不过，你吃晚饭了吗？','rain')
 }
-export function exam(s,selected){
- const e=eventAt(s)
- if(!['mid','final'].includes(e)||!Array.isArray(selected)||selected.length!==3||!selected.every(v=>Number.isInteger(v)&&v>=0&&v<3))return
- const end=e==='final',quiz=tests[+end]
- const count=quiz.filter((t,i)=>t[2]===selected[i]).length
- const bonus=count*3
+export function exam(s,selected,paper){
+ const e=eventAt(s),end=e==='final',quiz=paper?.questions||tests[+end].map(([text,options,index,explain],j)=>({text,options,index,explain,unit:(end?[6,2,7]:[2,1,5])[j]}))
+ if(!['mid','final'].includes(e)||!Array.isArray(selected)||selected.length!==quiz.length||!selected.every(v=>Number.isInteger(v)&&v>=-1&&v<3))return
+ const count=quiz.filter((q,i)=>q.index===selected[i]).length
+ const written=selected.filter(x=>x>=0).length
  const fatigue=Math.max(0,65-s.energy)*.27+s.stress*.083+s.fatigue*.122+Math.min(s.late*2,7)
  const mastery=Math.min(100,s.solve*(end?1.03:1.38))
- const total=Math.round(clip(13+s.know*.295+mastery*.527+bonus-fatigue))
- s[e]=total
+ const depth=quiz.reduce((v,q)=>v+preparedness(s,q.unit),0)/quiz.length
+ // The five visible problems contribute half the mark. An otherwise
+ // well-prepared student cannot pass by submitting an empty answer card.
+ const focus=paper?Math.max(0,38-(paper.focus??100))*.211:0
+ const coursework=Math.round(clip(14+s.know*.314+mastery*.535+(depth-2)*2.34-fatigue-focus)*.50)
+ const writtenScore=Math.round(50*count/quiz.length)
+ const total=writtenScore+coursework
+ const b=life(s);b.paper=null
+ b[e+'Parts']={count,written,coursework,writtenScore,unanswered:quiz.length-written}
  s[e+'Sheet']=selected.slice()
+ b[e+'Questions']=quiz.map(q=>[q.text,q.options,q.index,q.explain])
+ quiz.forEach((q,i)=>{if(q.index!==selected[i])mistake(s,q.unit,{seed:q.seed,question:q.text,source:end?'期末':'期中'})})
+ s.wrong+=quiz.length-count
  if(!end){
-   s.wrong+=3-count
-   memo(s,'期中 '+total+' 分。'+(mastery<46?'听懂是一回事，下笔又是另一回事。':'自己做过的题，在考场上认得出来。'))
-   line(s,false,'你的成绩出来了吗？我……晚点再找你。')
-   shift(s,{stress:total<60?16:4})
+   b.midGrade={total,day:s.d+3,note:mastery<46?'听懂是一回事，下笔又是另一回事。':'自己做过的题，在考场上认得出来。'}
+   memo(s,'期中交卷。周五登录教务处查分。')
  }else{
-   s.rinScore=Math.round(clip(77+s.rinLearn*1.3+(s.nightTalk?3:0)-Math.max(0,s.dates-8)*1.8))
+   const rinScore=Math.round(clip(77+s.rinLearn*1.3-(b.rinStress||0)*.137+(s.nightTalk?3:0)-Math.max(0,s.dates-8)*1.8))
+   b.finalGrade={day:dates.marks,total,rinScore}
+   memo(s,'期末交卷。下周一，去讲堂查成绩。')
  }
  next(s,e)
- return scene('hall',end?'交卷的铃声':'期中 · '+total+' 分',end?['我把笔盖扣好。最后一题，我写下了自己的解法。','走出讲堂的时候，蝉声突然变得很响。']:['三道小题答对了 '+count+' 道。',mastery<46?'解题的下一步，我能想起凛的声音，想不起她怎么写。':fatigue>8?'做过的题我都记得，可是没睡够，最后一页看串了行。':'没有人递来草稿纸。我还是一步步算到了最后。','手机震了一下。她发来的只有半句话。'],{score:end?null:total})
+ if(s.met){
+  b.compare=end?'final':'mid'
+  line(s,false,end?'你最后一道大题算出来是多少？':'你觉得那道切线题，截距是正的还是负的？','question')
+ }
+ return scene('hall','交卷的铃声',[selected.includes(-1)?'时间到了。我把来不及写的地方空着，扣上了笔帽。':mastery<46?(s.met?'有一道题我记得凛怎么讲，却不确定自己写对了没有。':'有一道题，记得教授怎么讲。轮到自己下笔，却写不出来。'):'我把笔盖扣好。每一步都是我自己的字。',end?'走出讲堂的时候，蝉声突然很响。成绩下周一公布。':'讲台上的试卷被收走了。离周五公布成绩还有三天。'])
 }
 export function endingIndex(s,confess=false){
  if(!s.results||s.d<dates.empty)return null
@@ -493,12 +672,15 @@ export function finish(s,confess=false){
  const spoke=s.replyStep>0
  s.ending=k;s.finished=true;s.replyStep=0;s.invite=null
  const last=[
-  ['河水把落日切成无数小块。凛踩过最后一块石头，把那张车票递给我。','背面画了两只乌龟，正挨在一起晒太阳。','凛|下一次见面，星期几都可以。','我|那，明天？','凛|明天也好。男朋友这个称呼，我可能得练习一下。'],
+  ['河水把落日切成无数小块。凛踩过最后一块石头，把那张车票递给我。','背面画了两只乌龟，正挨在一起晒太阳。','凛|下一次见面，星期几都可以。','我|那，明天？','凛|明天也好。男朋友这个称呼，我可能还要练习一下。'],
   ['她把最后一张草稿纸折成小船，搁在长椅上。','凛|那就说好了，下学期还一起选课。','后来，我们成了能给彼此保守秘密的朋友。'],
   ['学期成绩单贴在书桌上。从三十八分，到所有课程都拿到优秀。','我把那一行好消息打进聊天框，又一个字一个字地删掉了。'],
   ['我|上次我们坐在同一张桌子前，是什么时候？','凛|两周前。那张桌子上有两碗拉面。','凛|一起补考吧。这回不准把课本忘在家里。'],
   ['我路过出町柳。有人从桥下跑过，鞋声由近到远。','手机里，她还是「浅野凛」。我们偶尔在讲堂碰面，像普通同学那样点头。']
  ][k]
+ if(s.independent){
+  last[1]=k===2?'这次，先把好消息寄回家。':'公告栏上的招募纸，边角已经磨白了。暑假，我打算开始跑步。'
+ }
  if(confess&&k!==0)last.unshift('凛|谢谢你认真告诉我。可是现在，我想先把自己的生活过好。')
  if(!confess&&k===1&&spoke)line(s,true,'想当面谢谢你。这学期，多亏有你。')
  memo(s,finales[k])
@@ -563,11 +745,12 @@ export function chat(s,input,time=Date.now()){
  if(key==='place'&&s.p===3)body='我刚到家。你还在外面吗？'
  if(key==='river'&&s.ran5)body='今天我跑完五公里了。一个人也能跑完，还是想起我们第一次坐在河边。'
  if(key==='study'&&s.pledge)body='我忍住不讲答案。你先写一遍，好吗？'
+ body=chatMemory(s,key,msg,body)
  if(s.missed>2&&s.trust<14)body='嗯。今天我自己安排了。'
  if(busyRin(s))body=s.d===65?(s.p===3?'我在学習室24，想先把这一页做完。':'我在复习，晚点再说。'):s.nightTalk?'我在慢慢调整。谢谢你给我时间。':'刚看到消息。这几天没怎么碰手机。'
  s.topic=key
  line(s,true,msg)
- if(s.casualDay!==s.d&&s.met&&s.d<116&&!busyRin(s)){
+ if(life(s).repeats<2&&s.casualDay!==s.d&&s.met&&s.d<116&&!busyRin(s)){
   s.casualDay=s.d
   if(s.freeChats<12)shift(s,{trust:1,heart:chapter(s)>=1&&key!=='sorry'?1:0})
   s.freeChats++
@@ -578,4 +761,32 @@ export function chat(s,input,time=Date.now()){
 export function receive(s,time=Date.now()){
  if(!s.pending||time<s.pending.at)return false
  settle(s);return true
+}
+
+export function compareExam(s,reply){
+ const b=life(s),last=b.compare==='final'
+ if(!b.compare||!s.met)return
+ b.compare=''
+ const guess=reply==='guess'
+ line(s,true,guess?last?'12。':'−1。':'先别对答案了，吃点东西吧。')
+ line(s,false,guess?last?'诶？我怎么是负的？':'我好像漏了前面那个负号……':'嗯。考完就把卷子收起来吧。')
+ grow(s,{stress:guess?15:-6})
+ b.rinStress=clampRin((b.rinStress||0)+(guess?15:-7))
+ if(guess)memo(s,'对答案以后，我们两个的压力都增加了 15 点。')
+ return true
+}
+const clampRin=x=>Math.max(0,Math.min(100,x))
+export function gift(s){
+ const b=life(s)
+ if(!s.met||!b.bag.matcha||s.finished||b.gave===s.d)return
+ b.bag.matcha--;b.gave=s.d
+ const known=b.recall.matcha!=null&&s.d>b.recall.matcha,repeat=b.recall.gift!=null
+ const often=repeat&&s.d-(b.previousGift??0)<6
+ b.previousGift=s.d
+ const words=often?'你是不是有什么事情要求我？这几天我都快吃成绿色的了。':repeat?'下次我也给你挑点东西，不能总让你请。':
+   known?'我好像只跟你提过一次吧？你居然还记得。':'抹茶布丁？我最喜欢稍微有一点苦的。'
+ grow(s,{heart:often?0:repeat?1:known?4:2,stress:-3,trust:often?0:known?2:1})
+ remember(s,'gift','把抹茶布丁递给凛的时候，她愣了几秒。')
+ line(s,false,words,'turtle')
+ return scene('cafe','那一点苦味',['我从保冷袋里拿出那杯布丁。','凛|'+words,known&&!repeat?'她低下头去拆小勺子的包装，一直没拆开。':'凛把另一把勺子递给了我。'],{pair:true,pudding:true})
 }

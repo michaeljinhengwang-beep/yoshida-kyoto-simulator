@@ -297,7 +297,7 @@ function move(dt){
  }else P.y=ground
  if(combat?.cast>.16&&combat.skill!=='G')heading=yaw
  elevation=damp(elevation,P.y,air?29:16,dt)
- player.root.position.copy(P);player.root.rotation.y=-heading;player.update(dt,{time,speed:flight?0:speed,air,vy,cast:combat?.cast||0,domain:combat?.inDomain,fly:flight,skill:combat?.skill})
+ player.root.position.copy(P);player.root.rotation.y=-heading;player.update(dt,{time,speed:flight?0:speed,air,vy,stance:profile<2?term?.stance:null,cast:combat?.cast||0,domain:combat?.inDomain,fly:flight,skill:combat?.skill})
  contact.position.set(P.x,ground+.027,P.z);contact.visible=!first&&!flight&&!(combat?.inDomain&&profile===10)
  const face=key('KeyQ'),a=face?heading+PI:yaw
  dir.set(sin(a),0,-cos(a))
@@ -784,7 +784,7 @@ async function init(){
  if(lost)return
  draw(0);busy=false;$('#loading').hidden=true
  term=semester({
-  renderer,scene,student:()=>spawn(0),world:()=>world,notify:toast,press,
+  renderer,scene,student:(who)=>spawn(who??(profile===1?1:0)),studentId:()=>profile===1?1:0,world:()=>world,notify:toast,press,
   busy:()=>!!(mode||practice||busy||ride||combat?.cinematic||combat?.inDomain),
   campus(){if(idx!==0||ride)visit(0)},
   warp(...at){go(...at);first=false;hud.hidden=false},
@@ -794,9 +794,12 @@ async function init(){
    if(hour!=null)clock=hour;else if(clock>1079)clock=558
    light();dirty=true;hold=0;idle();last=performance.now()
   },
+  racks:()=>c.cycleRacks||[],
+  cycleBlock:(x,z)=>c.solid(x,z,.369)||physics.hit(x,.06,z,1.91,.323,.201),
+  followSpace:(a,b)=>physics.rayDist(a,b,.186),
   filmFrame(cam,dt,night,render,movie,wet){
    season(scene,sun,ambient,movie.d??0,movie.p??0,night,wet)
-   if(c.mathBoard)c.mathBoard.visible=true
+   if(c.mathBoard){c.mathBoard.visible=true;c.mathBoard.topic?.(movie.lecture)}
    time+=dt;player.root.visible=false;contact.visible=false
    for(const a of cast){
     if(a===player||a.dead){a.root.visible=false;continue}

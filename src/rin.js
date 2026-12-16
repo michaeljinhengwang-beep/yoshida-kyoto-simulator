@@ -11,12 +11,12 @@ function blouse(torso,mat,sport){
  const d=pen(torso,mat)
  const coat=sport?0xeaf4ef:ivory
  d.revolve([[-.069,.135,.108,0],[.002,.142,.105,.001],[.095,.117,.09,0],[.169,.1,.077,-.003],[.24,.112,.088,.001],[.321,.137,.105,.013],[.392,.143,.091,.005],[.425,.173,.077,0],[.449,.171,.065,.001],[.466,.139,.063,.001],[.48,.099,.06,.001],[.49,.064,.055,.001],[.496,.042,.041,0]],(u,v,[x,y,z])=>{
-  if(y<.126)return navy
+  if(y<.126)return sport?midnight:navy
   let col=sport?(y<.16?blue:y>.391&&abs(x)>.082?mint:coat):abs(x)<(.019+sat((y-.12)*3)*.06)&&z>0?0xdbecf3:coat
   return tone(col,.944+.025*sin(u*PI*34+v*6)+.031*cos(u*PI*20+v*13)-.057*sat((y-.418)*32)+.013*cos(u*PI*50))
  },52,49,(x,y,z,a,v)=>{
   const p=1+.012*cos(a*15+5*v)+.007*sin(a*32+v*9)
-  return [p*x,y,p*z]
+  return [p*x,y,p*z*(sport?1-.224*sat((.095-y)*10):1)]
  })
  d.revolve([[.462,.05,.046,0],[.508,.042,.043,0],[.559,.038,.041,.008],[.588,.047,.051,.015]],(u,v)=>tone(skin,.67+.31*sin(v*PI)),22,12)
  for(let s of sides){
@@ -152,7 +152,8 @@ function leg(parent,mat,s,sport){
   cover.scale.set(.87,1,.884)
  }
  if(sport){
-  d.revolve([[-.246,.078,.081,0],[-.234,.079,.082,0],[-.195,.085,.09,0],[-.059,.091,.098,0],[.066,.078,.095,0],[.092,.067,.075,0]],(u,v,[x,y])=>(u-.5+s*.25)**2<.009||y<-.233?mint:midnight,32,16)
+  d.revolve([[-.246,.078,.081,0],[-.234,.079,.082,0],[-.195,.085,.09,0],[-.059,.091,.098,0],[.066,.078,.095,0],[.092,.067,.075,0]],(u,v,[x,y])=>(u-.5+s*.25)**2<.004||y<-.232?mint:tone(midnight,.925+.12*v+.046*sin(u*PI*18)),40,26)
+  d.tube([[s*.059,.035,.07],[s*.078,-.01,.051],[s*.085,-.076,.032]],.0026,0x455975,5,9)
  }
  f.revolve([[-.416,.027,.023,0],[-.366,.03,.035,0],[-.324,.03,.036,-.004],[-.265,.032,.04,-.007],[-.151,.047,.053,-.011],[-.103,.048,.053,-.01],[-.024,.044,.046,0],[.011,.046,.047,.004],[.036,.024,.026,0]],tights,20,20)
  f.revolve([[-.384,.035,.038,0],[-.349,.039,.041,0],[-.327,.036,.041,-.002],[-.321,.034,.038,-.003]],(u,v)=>v>.69&&v<.78?blue:ivory,20,10)
@@ -204,7 +205,7 @@ export function makeRin(sport=false){
  let phase=0,motion=0,sit=0,emotion=0,elapsed=0,greeting=0,lower=0,gesture=0,extend=0
  const salute=new T.Quaternion(),undo=new T.Quaternion()
  function update(dt,opts={}){
-  const {time=elapsed+dt,speed=0,seated=false,talking=false,mood=.24,look=0,wave=false,reading=false,bench=false,wind=0,pose='',joy=false,shy=false,give=0,glance=0}=opts
+  const {time=elapsed+dt,speed=0,seated=false,talking=false,mood=.24,look=0,wave=false,reading=false,bench=false,wind=0,pose='',joy=false,shy=false,give=0,glance=0,handle=0,push=0,carry=0,offer=0}=opts
   elapsed=time
   const smooth=(a,b,k)=>dt>.35?b:T.MathUtils.damp(a,b,k,dt)
   motion=smooth(motion,min(1,abs(speed)/1.46),14)
@@ -253,6 +254,12 @@ export function makeRin(sport=false){
    if(extend>.001&&i===1){
     reach(arms[i],s,.132,.283+.032*extend,.164+extend*.274,.866,-1.39,1.39,-.191,sat(extend*2.3))
    }
+   if(handle>.001&&i===0)reach(arms[i],s,-.118,.294,.255,.658,-1.56,1.199,-.112,handle)
+   if(push>.001&&i===1)reach(arms[i],s,.386,.386,.284,.415,-1.473,-.392,.476,push)
+   if(carry>.001){
+    const give=offer*(s<0?1:0)
+    reach(arms[i],s,s*(.169-give*.069),.142+.182*give+.013*s*idle,.207+.235*give,.646,-1.323,s*(.91-.486*give),.09,carry)
+   }
    // Analytic two-link leg solution. An unloaded foot folds up behind
    // the knee on the return arc. Heel / toe roll blend at contact.
    const lift=max(0,cos(phase+i*PI)),Y=pelvis.position.y-.084-motion*(.095+.225*run)*lift*lift
@@ -274,5 +281,5 @@ export function makeRin(sport=false){
  }
  update(.5)
  root.name='浅野 凛'
- return {root,head,update,dispose,light,sport,hand:arms[1].wrist}
+ return {root,head,update,dispose,light,sport,hand:arms[1].wrist,hands:arms.map(a=>a.wrist)}
 }

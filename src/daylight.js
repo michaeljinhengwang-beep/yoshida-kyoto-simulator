@@ -3,6 +3,7 @@ import * as T from 'three'
 import {budget} from './quality.js'
 import {unifyDistance} from './leafLight.js'
 import bakes from './baked.js'
+import {unfoldHeights} from './heightCodec.js'
 // The height fields are precomputed from the building meshes. They follow changes to
 // actual roofs, arches and overhangs. Moving shadows are still drawn locally.
 import grounds from './groundLight.js'
@@ -10,6 +11,7 @@ import {unpack,delta} from './offline.js'
 const half=new Uint16Array(65536)
 for(let j=0;j<half.length;j++)half[j]=T.DataUtils.toHalfFloat(j/192-50)
 function field(idx){
+ if(bakes[idx].packed)return unfoldHeights(bakes[idx])
  const a=delta(new Uint16Array(unpack(bakes[idx].raw).buffer),4)
  for(let i=0;i<a.length;i++)a[i]=half[a[i]]
  return a

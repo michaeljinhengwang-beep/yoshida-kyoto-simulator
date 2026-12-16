@@ -9,14 +9,14 @@ async function build() {
   const tag = debug ? '本地测试' : '每周三，鸭川见 · 第一学期'
   const read = name => fs.readFileSync(name, 'utf8')
   const escape = value => value.replace(/<\/script/gi, '<\\/script')
-  const styles = ['src/practice.css','src/display.css','src/touch.css','src/semester.css'].map(read).join('\n')
+  const styles = ['src/practice.css','src/display.css','src/touch.css','src/semester.css','src/activities.css'].map(read).join('\n')
   const terms = fs.readdirSync('licenses').filter(f => f.endsWith('.txt')).sort()
   const notices = [read('CREDITS.txt'), ...terms.map(f =>
     'licenses/' + f + '\n\n' + read('licenses/' + f)
   )].join('\n\n')
   const js = (await esbuild.build({
     entryPoints: ['src/main.js'], bundle: true, minify: true, write: false,
-    plugins: webmobile ? [require('./mobile-textures.cjs')] : [],
+    plugins: [require('./light-packing.cjs'), ...(webmobile ? [require('./mobile-textures.cjs')] : [])],
     target: 'es2021', external: ['node:module'], legalComments: 'none',
     define: {'globalThis.process':'undefined', DEBUG: String(debug)}
   })).outputFiles[0].text

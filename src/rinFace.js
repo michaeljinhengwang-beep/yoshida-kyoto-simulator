@@ -164,7 +164,7 @@ export function rinFace(parent,mat,light){
    const b=(t+.5)%5.9
    const blink=1-T.MathUtils.smoothstep(min(abs(b-2.19),abs(b-2.51),abs(b-5.38)),.027,.108)
    for(let f of eyes)f(blink,emotion,look+.035*sin(3.4*t),down,joy)
-   const open=speak?.00535*abs(sin(13.57*t+.628*sin(t*7.467)))*(.76+.24*cos(4.21*t)):joy?.0022:0
+   const open=typeof speak==='number'?.00578*speak:speak?.00535*abs(sin(13.57*t+.628*sin(t*7.467)))*(.76+.24*cos(4.21*t)):joy?.0022:0
    const half=.0148+emotion*.00369+joy*.0031-open*.307
    const curl=.0004+.0043*emotion+.0025*joy
    for(let j=0;j<=width;j++){

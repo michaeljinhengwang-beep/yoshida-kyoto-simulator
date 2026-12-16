@@ -2,6 +2,20 @@ import * as T from './term.js'
 import {phone,btn,icon,safe,name,date,watch} from './handset.js'
 import {cinema} from './cinema.js'
 import {pinPlace,storyClock,companion,spotAction,point,siteNames,intro,firstMeet} from './campusStory.js'
+import {life,buy} from './life.js'
+import {course} from './calculus.js'
+import {studyHall,evaluateStudy} from './studyHall.js'
+import {examination} from './examination.js'
+import {umbrella} from './umbrella.js'
+import {timetable} from './timetable.js'
+import {inReview} from './termBlocks.js'
+import {workout} from './workout.js'
+import {muscleReply} from './training.js'
+import {tamago} from './tamago.js'
+import {stroll} from './stroll.js'
+import {bankState,benchAnswers,benchReply,canAsk,askAugust,quietDay} from './riverDay.js'
+import {commute} from './commute.js'
+import {bodyLook,placeAt} from './cycling.js'
 import {stride} from './stride.js'
 import {soundscape} from './wednesdaySound.js'
 import {mobile} from './platform.js'
@@ -31,10 +45,12 @@ export function semester(host){
  screen.id='wednesday';screen.hidden=true;document.body.appendChild(screen)
  fab.id='semesterBtn';fab.type='button';fab.setAttribute('aria-label','手机与第一学期 P')
  document.querySelector('#foot').appendChild(fab)
- const theatre=cinema(host),music=soundscape(disk.muted)
+ const music=soundscape(disk.muted)
+ host.articulation=music.articulation
+ const theatre=cinema(host)
  let begun=!!disk.begun&&enough(disk.game),active=false,stage='',movie=null,runner=null,replay=false,
-   elapsed=0,previous=0,examAnswers=[],readAt=null,timeout=0,letter=0,tipTimer=0,nowChapter=-1,near=null,notifyOnClose=false
- let lastIcon='',lastFrame=0,snapshot='',quietTime=0,chapterClock=0,pausedAt=0,bgPaused=false
+   elapsed=0,previous=0,session=null,timeout=0,tipTimer=0,near=null,notifyOnClose=false
+ let lastIcon='',lastFrame=0
  const cover={cover:true,place:'bank',pair:true,d:2,p:1,title:'开学'}
  info.avatar=theatre.avatar()
  function save(){
@@ -105,7 +121,7 @@ export function semester(host){
   if(!['home','bank','sunset'].includes(place)){
    s.place=place;host.warp(...point(place,host.world()))
   }
-  if(walk){save();leave()}
+  if(walk){if(active)life(s).district=placeAt(place);save();leave()}
  }
  function front(){
   if(host.busy())return
@@ -145,8 +161,8 @@ export function semester(host){
   const scroll=preserve&&old?old.scrollTop:0
   const field=screen.querySelector('#rinMessage input'),focus=preserve&&field&&document.activeElement===field
   if(stage==='phone')keepReply()
-  if(tab!==info.tab)info.invite=false
-  info.tab=tab;info.mute=music.muted
+  if(tab!==info.tab){info.invite=false;info.receipt=''}
+  info.tab=tab;info.mute=music.muted;T.revealWalk(s)
   if(tab==='chat'){T.revealRain(s);s.unread=0;notifyOnClose=false}
   block('phone');music.mood('');theatre.leave();save()
   screen.innerHTML=phone(s,info)
@@ -164,18 +180,28 @@ export function semester(host){
   active=true;go('board',false);T.pinNotice(s);save();block('notice')
   const frame={place:'board',p:0,k:0,d:0,title:'招募纸'}
   movie=frame;elapsed=0
-  screen.innerHTML='<article class="postcard"><i class="redpin"></i><small>吉田校区　·　学生公告栏</small><h2>想找一个跑伴。</h2><p>寻找一名能够陪我坚持跑步的同学。</p><p>每周三下午，<u>鸭川集合。</u></p><p>作为交换，我可以教你微积分。</p><p class="signed">大一　浅野 凛</p>'+btn('chat','打开手机　联系她'+icon('send'),'solid')+btn('leave','稍后联系','trace')+'</article>'
+  screen.innerHTML='<article class="postcard"><i class="redpin"></i><small>吉田校区　·　学生公告栏</small><h2>想找一个跑伴。</h2><p>寻找一名能够陪我坚持跑步的同学。</p><p>每周三下午，<u>鸭川集合。</u></p><p>作为交换，我可以教你微积分。</p><p class="signed">大一　浅野 凛</p>'+btn('chat','打开手机　联系她'+icon('send'),'solid')+btn('independent','先按自己的计划生活','trace')+'</article>'
+ }
+ // Full-screen activities share the clock, pause, sound and save rules.
+ function launch(factory,args,onComplete,returnTab='day'){
+  if(session)return
+  movie=runner=null;elapsed=0;replay=false;theatre.leave();music.mood('')
+  host.campus();block('activity')
+  function close(){
+   const old=session
+   session=null
+   old?.dispose?.();movie=null
+   music.mood('')
+  }
+  const finish=result=>{if(!session)return;close();onComplete(result)}
+  const cancel=()=>{if(!session)return;close();open(returnTab)}
+  session=factory({s,screen,save,tip,host,music,finish,cancel,args,info})
+  block(session.stage||'activity')
  }
  function exam(){
-  const end=eventAt(s)==='final'
-  if(!end&&eventAt(s)!=='mid')return
-  go('hall',false);block('exam')
-  let j=examAnswers.length,item=T.tests[+end][j]
-  if(!item){commit(()=>T.exam(s,examAnswers));examAnswers=[];return}
-  const [q,choices]=item
-  screen.innerHTML='<article class="paper-dialog test"><small>微积分　·　'+(end?'期末':'期中')+'考试　　 '+(j+1)+' / 3</small><h2>'+q+'</h2>'+
-    choices.map((v,i)=>btn('answer:'+i,'<b>'+('ABC'[i])+'</b>'+v,'option')).join('')+
-    '<p>每道小题占 3 分。其余成绩取决于准备过程和临场状态。</p>'+btn('day','稍后再答','trace')+'</article>'
+  if(!['mid','final'].includes(eventAt(s)))return
+  go('hall',false)
+  launch(examination,{},paper=>commit(()=>T.exam(s,paper.answers,paper)))
  }
  function showScene(){
   if(!movie)return
@@ -183,9 +209,10 @@ export function semester(host){
   const split=(lines[k]||'').split('|')
   const place=shots?.[k]||movie.place
   const who=split.length>1?split[0]:'',body=split.at(-1)
-  movie.who=who;movie.talk=!!who;elapsed=0;letter=0
+  movie.who=who;movie.talk=!!who;elapsed=0
   const rain=place==='rain'||movie.rainy
   music.mood(rain?'rain':movie.opening?'intro':place,d)
+  movie.spoken=music.speak(who==='凛'?body:'')
   const from=movie.opening?'序章':movie.end?'终章':'第'+phase[chapter({d})]+'章'
   const card=movie.opening&&k===3?'<div class="score-paper"><b>微分積分学　小テスト</b><em>38<small> / 100</small></em><i>lim　 f(x)　=　?</i></div>':''
   const line=(who==='凛'?'浅野 凛':who)
@@ -210,11 +237,15 @@ export function semester(host){
   if(!skip&&movie.k<movie.lines.length-1){
     movie.k++;showScene();if(!replay)save();return
   }
-  const m=movie;movie=null
+  const m=movie;movie=null;music.quietLine()
   if(replay){replay=false;open('book');return}
   s.film=null;remember(m);save()
   if(m.end){ending();return}
   if(m.meet){run(false);return}
+  if(m.run&&s.runs===1&&s.afterRun&&!bankState(s).seatSeen){
+   bankState(s).seatSeen=true
+   bank({first:true,paired:true});return
+  }
   if(m.opening){go('board');host.notify(mobile?'点「读招募纸」查看公告':'按 E 读招募纸，按 P 打开手机');return}
   if(m.brief)info.feedback=m.delta||''
   if(s.d>=dates.empty&&!s.finished&&s.p===0){leave();return}
@@ -229,6 +260,7 @@ export function semester(host){
  function commit(doWork){
   const before={...s},f=doWork()
   if(!f)return
+  if(f.end&&host.studentId()===0)f.lines=f.lines.map(t=>t.replace('男朋友这个称呼','女朋友这个称呼'))
   info.feedback='';info.invite=false
   if(eventAt(s)==='rain')T.revealRain(s)
   if(s.finished&&!info.endings.includes(s.ending))info.endings.push(s.ending)
@@ -255,19 +287,21 @@ export function semester(host){
   save();open('day')
  }
  function run(tour){
-  runner=stride(s,{tour});movie={place:'bank',run:true,pair:true,title:tour?'散步':'配速',d:s.d,k:0}
+  runner=stride(s,{tour,voice:music});movie={place:'bank',run:true,pair:true,title:tour?'散步':'配速',d:s.d,k:0}
   music.mood('bank',s.d);elapsed=0
   block('runner');screen.innerHTML=runner.html()
  }
  function holdStride(down){
   if(!runner)return
+  if(down&&!runner.pace.paused){runner.pace.helper=false;runner.pace.brake=runner.pace.lead=0}
   runner.pace.held=!!down
   screen.querySelector('.stride-hold')?.classList.toggle('pressed',!!down)
  }
  function stopRun(score){
   if(!runner)return
+  const result=runner.pace
   runner=null
-  commit(()=>T.runWith(s,score))
+  commit(()=>T.runWith(s,score,{...result,match:score}))
  }
  function pauseRun(){
   if(!runner)return
@@ -293,6 +327,31 @@ export function semester(host){
    }else if(s.pending)reply()
   },Math.max(5,s.pending.at-Date.now()+10))
  }
+ function bank(args={}){
+  life(s).district='bank';save()
+  launch(stroll,args,out=>{
+   if(args.invited){commit(()=>T.arrange(s,args.invited));return}
+   if(out.confess){
+    T.line(s,true,'因为我想见你。')
+    commit(()=>T.finish(s,true));return
+   }
+   if(out.invite){augustWalk();return}
+   if(out.chat){open('chat');return}
+   open(args.first?'day':'places')
+  },'places')
+ }
+ function augustWalk(){
+  const b=bankState(s)
+  if(!canAsk(s)||!b.dateAsked&&!askAugust(s)){open('chat');return}
+  s.unread=0;bank({paired:true})
+ }
+ function atBench(i){
+  const result=benchReply(s,i)
+  if(!result)return
+  info.draft='';s.unread=0;music.ring(true)
+  if(result==='return')bank({returning:true,paired:true})
+  else open('chat')
+ }
  function confide(i){
   if(s.finished||s.d<dates.empty||s.replyStep!==i)return
   const response=T.finalChat(s,i)
@@ -306,14 +365,97 @@ export function semester(host){
   if(input)input.value=''
   info.draft=''
   const text=body.replace(/[，。？!！,.?\s]/g,'')
-  if(s.d>=dates.empty&&!s.finished&&[/今天.*有空|有空吗|想见你|见面吗/,/我知道|知道了/,/也没有|没有|不想问题/,/想见你|喜欢你|因为是你/][s.replyStep]?.test(text)){
+  if(canAsk(s)){
+   const r=bankState(s)
+   if(r.asked&&r.answer===-1){
+    const i=benchAnswers.findIndex(choice=>choice.slice(0,-1)===text)
+    if(i>=0){atBench(i);return}
+   }
+   if(/散步|走走|逛逛/.test(text)){augustWalk();return}
+  }
+  if(quietDay(s)&&s.met&&[/今天.*有空|有空吗|想见你|见面吗/,/我知道|知道了/,/也没有|没有|不想问题/,/想见你|喜欢你|因为是你/][s.replyStep]?.test(text)){
    confide(s.replyStep);return
+  }
+  if(life(s).compare&&/^(12|十二|负一|-1|−1)$/.test(text)){
+   action('compare:guess');return
+  }
+  if(T.inviteOK(s)&&/(要不要|一起|想约你|陪我|去不去)/.test(text)){
+   const outing=/电影|看片|放映/.test(text)?'film':/散步|走走|逛逛/.test(text)?'walk':/自习|写作业|复习/.test(text)?'team':/吃饭|晚饭|晚餐|拉面/.test(text)?'dinner':''
+   if(outing){T.ask(s,outing,body);music.ring();open('chat');return}
   }
   if(!T.chat(s,body))return
   music.ring(true);open('chat',true);reply()
  }
- function choose(id){
+ function study(method,paired=false,unit=null){
+  if(paired?!T.choices(s).includes(method):!T.available(s).includes(method))return
+  if(unit!=null&&!course(s).units[unit]?.open)return
+  launch(studyHall,{method,paired,unit},out=>commit(()=>{
+   const comments=evaluateStudy(s,out),result={studied:true,assisted:out.help||out.slept||out.answer<0||!out.correct,reading:out.answer<0}
+   const f=paired?T.arrange(s,method,result):T.activity(s,method,result)
+   if(f){
+    if(method==='teach'&&!result.assisted)f.lines=['我|'+out.task.explain,'她放下笔，自己重新算了一遍。']
+    if(out.answer>=0&&!paired)f.lines[0]=out.correct?(out.help?'听她拆开那一步，才终于算对。明天合上答案再来一次。':'我合上课本，重新写了一遍。这次做对了。'):'那道题做错了。我把它收进手机的错题夹。'
+    else if(out.slept&&!paired)f.lines[0]='一睁眼，太阳已经换了个方向。'
+    else if(out.answer<0&&!paired)f.lines[0]=out.help?'这一题，凛帮我拆成了三小步。下次还得自己练。':'今天只读了教材，留了一道空题给明天。'
+    f.lines.push(...comments)
+   }
+   return f
+  }))
+ }
+ function enterStore(){
+  life(s).district='store';info.receipt='';save()
+  launch(tamago,{},out=>{
+   if(out.gift)commit(()=>T.gift(s))
+   else open('day')
+  },'store')
+ }
+ function bicycle(to,next){
+  launch(commute,{to,next},v=>{
+   life(s).district=v.to
+   if(v.day){open('day');return}
+   if(next&&v.to===to){next();return}
+   if(v.to==='store'){enterStore();return}
+   if(v.to==='bank'){action('river');return}
+   if(v.to==='home'){play(voiced(s,{place:'home',brief:true,title:'吉田荘',lines:['把车锁在楼下。书桌旁边，有风从半开的窗子吹进来。']}));return}
+   go(v.to==='campus'?'gate':v.to)
+  })
+ }
+ function ordinary(id,arrived=false){
+  if(!T.available(s).includes(id))return
+  const there=placeAt(options[id][3])
+  if(!arrived&&life(s).commute&&there!==life(s).district){bicycle(there,()=>ordinary(id,true));return}
+  if(id==='gym'){
+   launch(workout,{},out=>commit(()=>{
+    if(out.answer!=null)muscleReply(s,out.answer)
+    return T.activity(s,'gym',out)
+   }))
+   return
+  }
+  if(['read','practice','review','late'].includes(id)){study(id);return}
+  commit(()=>T.activity(s,id))
+ }
+ function editSchedule(){
+  if(!inReview(s.d))return
+  launch(timetable,{},out=>{
+   const b=life(s)
+   b.plans=out.table;b.timetable.using=out.using;b.timetable.seen=true
+   info.feedback=out.using?'已启用两周课表。按计划推进时，优先使用你排好的时间格，空时段沿用日常计划。':'已经切回日常计划，保留了课表草稿。'
+   open('day')
+  })
+ }
+ function choose(id,arrived=false){
   if(!T.choices(s).includes(id))return
+  if(!arrived&&life(s).commute&&['walk','team','coach','teach','dinner','film','run'].includes(id)){
+   const dest=placeAt(options[id][3])
+   if(dest!==life(s).district){bicycle(dest,()=>choose(id,true));return}
+  }
+  if(id==='walk'||id==='stroll'||id==='makeRoom'){bank({invited:id,paired:true});return}
+  if(id==='schedule'){editSchedule();return}
+  if(id==='rainYes'){
+   launch(umbrella,{},rain=>commit(()=>T.arrange(s,id,{rain})),'chat')
+   return
+  }
+  if(['coach','teach','team'].includes(id)){study(id,true);return}
   if(id==='run'){
    if(!s.met){play(voiced(s,firstMeet));return}
    run(false);return
@@ -330,9 +472,10 @@ export function semester(host){
  }
  function action(code){
   if(!code)return
-  music.unlock()
   const [op,value]=code.split(':')
-  if(['day','book','plans','chat','stat','places','sheet','records'].includes(op)){
+  if(op!=='freeWalk'&&op!=='library')music.unlock()
+  if(session){session.action?.(op,value);return}
+  if(['day','book','plans','chat','stat','places','sheet','records','syllabus','store'].includes(op)){
    if(op==='sheet')info.sheet=+value
    open(op);return
   }
@@ -353,7 +496,8 @@ export function semester(host){
     return
    }
    case 'readBoard':board();return
-   case 'reach':T.reachOut(s);music.ring();s.unread=0;open('chat');return
+   case 'independent':if(T.independent(s)){info.feedback='可以自己安排上课、运动和出行。想找跑伴时，再去消息里联系她。';open('day')}return
+   case 'reach':if(T.reachOut(s))music.ring();s.unread=0;open('chat');return
    case 'invite':info.invite=!info.invite;open('chat');return
    case 'ask':{
     const ok=T.ask(s,value)
@@ -361,23 +505,38 @@ export function semester(host){
     if(ok)tip('已写进日程 · '+date(s.invite.d)+slots[s.invite.p])
     return
    }
+   case 'walkIn':
+    if(life(s).commute&&life(s).district!=='store')bicycle('store',enterStore)
+    else enterStore()
+    return
+   case 'buy':info.receipt=buy(s,value);music.ring(true);open('store',true);return
+   case 'gift':if(!eventAt(s)&&!T.busyRin(s)&&s.d<116)commit(()=>T.gift(s));return
+   case 'compare':if(T.compareExam(s,value)){music.ring();open('chat')}return
    case 'say':send(contacts[+value]);return
    case 'last':confide(+value);return
    case 'endCheck':confirm('把这个夏天写进手记？','今天剩下的时间留给自己。第一学期会在这里结束。','end','写下结尾');return
    case 'end':commit(()=>T.finish(s,false));return
    case 'go':go(value);return
-   case 'do':commit(()=>T.activity(s,value));return
+   case 'do':ordinary(value);return
+   case 'supper':commit(()=>T.supper(s,value));return
+   case 'learn':study(T.available(s).includes('practice')?'practice':'read',false,+value);return
+   case 'revise':study('review',false,+value);return
    case 'choose':choose(value);return
    case 'miss':commit(()=>T.arrange(s,'miss'));return
+   case 'follow':commit(()=>T.followPlan(s));return
+   case 'schedule':editSchedule();return
    case 'fast':fast();return
    case 'untilMorning':fast(1);return
    case 'plan':if(T.plans[value]){s.plan=value;save();open('plans',true)}return
-   case 'exam':examAnswers=[];exam();return
-   case 'answer':if(stage==='exam'){examAnswers.push(+value);exam()}return
-   case 'river':run(true);return
+   case 'exam':exam();return
+   case 'bike':bicycle(value);return
+   case 'river':bank();return
+   case 'augustWalk':augustWalk();return
+   case 'benchReply':atBench(+value);return
    case 'endWalk':runner=null;open('places');return
    case 'pauseRun':pauseRun();return
-   case 'autoRun':if(runner)stopRun(.577);return
+   case 'autoRun':if(runner&&!runner.pace.tour)stopRun(.577);return
+   case 'race':if(runner&&!runner.pace.tour)runner.command(value);return
    case 'replay':if(info.album[+value])play({...info.album[+value],k:0},true);return
    case 'saveCheck':confirm('回到 '+dayInfo(info.records[+value].d).date+'？','手机里的聊天记录和日程也会一起回到那一天。','restore:'+value,'读档','records');return
    case 'restore':{
@@ -403,8 +562,9 @@ export function semester(host){
   if(e.code==='Tab')return true
   if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&document.activeElement===e.target)return true
   if(['Space','Enter','ArrowDown','ArrowLeft','ArrowRight','ArrowUp','Escape','KeyP'].includes(e.code))e.preventDefault()
+  if(session){session.key?.(e);return true}
   if(e.repeat)return true
-  music.unlock()
+  if(stage!=='front')music.unlock()
   const yes=e.code==='Space'||e.code==='KeyE'||e.code==='Enter',exit=e.code==='Escape'
   if(stage==='front'){
    if(yes)action(begun?'resume':'start')
@@ -416,13 +576,15 @@ export function semester(host){
   }else if(stage==='runner'){
    if(exit){if(runner.pace.tour)action('endWalk');else pauseRun()}
    else if(yes||e.code==='KeyW')holdStride(true)
+   else if(/^Digit[1-7]$/.test(e.code))action('race:'+runner.actionKey(e.code))
   }else if(stage==='notice'&&yes)open('chat')
   else if(stage==='ending'&&(yes||exit))open('book')
   else if(exit||e.code==='KeyP'){
    if(stage==='confirm'){
     const back=screen.querySelector('.wide')?.dataset.w
     action(back||'day')
-   }else if(stage==='exam'||stage==='phone'&&['places','plans','sheet','records'].includes(info.tab))open('day')
+   }else if(stage==='phone'&&info.tab==='syllabus')open('stat')
+   else if(stage==='phone'&&['places','plans','sheet','records'].includes(info.tab))open('day')
    else leave()
   }
   return true
@@ -447,20 +609,27 @@ export function semester(host){
   }
  })
  for(const type of ['pointerup','pointercancel','lostpointercapture'])screen.addEventListener(type,()=>holdStride(false))
- window.addEventListener('keyup',e=>{if(['Space','KeyW','Enter','KeyE'].includes(e.code))holdStride(false)})
- window.addEventListener('blur',()=>holdStride(false))
+ window.addEventListener('keyup',e=>{session?.up?.(e);if(['Space','KeyW','Enter','KeyE'].includes(e.code))holdStride(false)})
+ window.addEventListener('blur',()=>{holdStride(false);session?.blur?.()})
  document.addEventListener('visibilitychange',()=>{
   previous=0;frameRequest()
+  if(document.hidden&&session){session.blur?.();save()}
   if(document.hidden&&runner&&!runner.pace.paused)pauseRun()
  })
  fab.addEventListener('click',()=>{fab.blur();if(!host.busy())open()})
  function frame(now){
-  const rate=runner?mobile?30:50:stage==='front'?(document.hasFocus()?24:10):mobile?24:30
+  const rate=session||runner?mobile?30:50:stage==='front'?(document.hasFocus()?24:10):mobile?24:30
   if(now-lastFrame<1000/rate-.77||!stage)return
-  if(stage==='phone'||stage==='confirm'||stage==='exam'||stage==='ending'||runner?.pace.paused)return
+  if(stage==='phone'||stage==='confirm'||stage==='ending'||runner?.pace.paused)return
   let dt=Math.min(.082,Math.max(.001,(now-(previous||now-16))*.001))
   lastFrame=previous=now;elapsed+=dt
   music.tick(dt,s.d)
+  if(session){
+   const current=session
+   current.tick?.(dt,elapsed)
+   if(session===current&&current.movie)theatre.frame(dt,current.movie,elapsed,current.run)
+   return
+  }
   if(runner){
    const score=runner.tick(dt,screen)
    if(score!==undefined){stopRun(score);return}
@@ -468,12 +637,13 @@ export function semester(host){
   if(!movie)return
   if(stage==='movie'){
    const phrase=movie.lines[movie.k]
-   movie.talk=elapsed<Math.min(6.268,.124*phrase.length+.27)
-   if(s.autoplay&&elapsed>Math.min(8.9,Math.max(2.951,1.7+phrase.length*.131))){next();return}
+   movie.talk=elapsed<(movie.spoken||Math.min(6.268,.124*phrase.length+.27))
+   if(s.autoplay&&elapsed>Math.max((movie.spoken||0)+.437,Math.min(8.9,Math.max(2.951,1.7+phrase.length*.131)))){next();return}
   }
   theatre.frame(dt,movie,elapsed,runner?.pace)
  }
  function interact(id){
+  if(active&&id==='takeBike'){life(s).district='campus';bicycle();return true}
   if(!active||!spotAction[id])return false
   if(id==='signup'&&!s.notice){board();return true}
   if(id==='rin'&&!eventAt(s)){
@@ -486,6 +656,9 @@ export function semester(host){
   }
   if(id==='signup'&&s.notice===1){open('chat');return true}
   if(id==='library'){open('places');return true}
+  if(id==='theatre'&&T.available(s).includes('screening')){
+   confirm('各駅停車','映像社的无声短片《各站停车》。坐下来看看，度过这个时段。','do:screening','入座','leave');return true
+  }
   info.at=id
   if(eventAt(s)||s.finished||id==='rin')open(s.finished?'book':'day')
   else if(id==='media'&&T.inviteOK(s)){open('chat');info.invite=true;open('chat')}
@@ -499,6 +672,10 @@ export function semester(host){
  function roam(dt,P,enabled){
   const live=enabled&&active
   near=theatre.roam(live?s:null,dt,P,live)
+  if(live&&!near&&P.y<1.2){
+   const rack=host.racks().find(r=>(r.x-P.x)**2+(r.z-P.z)**2<r.radius**2)
+   if(rack)near={...rack,y:1.481,id:'takeBike',title:'自行车架 · 吉田校区',action:'取车'}
+  }
   return near
  }
  function goal(){
@@ -514,7 +691,7 @@ export function semester(host){
  }
  reply()
  return {front,open,blocked:()=>!!stage,frame,keydown,interact,go,action,roam,goal,storyPrompt,hold:theatre.hold,
-   get time(){return active?storyClock(s):null},get active(){return active},get menu(){return stage},
+   get stance(){return active?bodyLook(s):null},get time(){return active?storyClock(s):null},get active(){return active},get menu(){return stage},
    get august(){return active&&!s.finished&&s.d>=dates.empty},get nearby(){return near},
-   get state(){return s},get movie(){return movie},get info(){return info},get runner(){return runner}}
+   get state(){return s},get voice(){return music.voiceState},get movie(){return movie},get info(){return info},get runner(){return runner},get session(){return session}}
 }

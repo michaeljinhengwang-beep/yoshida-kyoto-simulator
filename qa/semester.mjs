@@ -25,6 +25,8 @@ function term({plan='balance',night='find',attendance=99,face=true,after='coach'
    case 'night':T.arrange(s,night);break
    case 'pledge':T.arrange(s,after==='coach'||after==='team'?'promise':'alone');break
    case 'mid':case 'final':T.exam(s,T.tests[+(e==='final')].map((t,i)=>i<correct?t[2]:(t[2]+1)%3));break
+   case 'unlock':T.arrange(s,'laterPlan');break
+   case 'evening':T.arrange(s,face?'stroll':'mock');break
    case 'marks':T.arrange(s,'results');break
    default:throw Error('unknown '+e)
   }
@@ -53,6 +55,6 @@ assert(!T.ask(s,'film'));T.fast(s);T.runWith(s)
 assert(s.met);assert.equal(T.eventAt(s),'after');T.arrange(s,'coach')
 s.d=28;s.p=0
 assert.equal(T.ask(s,'film'),true);assert.equal(T.ask(s,'walk'),false)
-T.fast(s);assert.equal(T.eventAt(s),'invite');assert.equal(T.arrange(s,'film').place,'media')
+T.fast(s);assert.equal(T.eventAt(s),'invite');const movie=T.arrange(s,'film');assert.equal(movie.place,'screen');assert.equal(movie.projection,true)
 assert.equal(s.invite,null)
 console.log('Term progression, five endings, dates and replies OK')

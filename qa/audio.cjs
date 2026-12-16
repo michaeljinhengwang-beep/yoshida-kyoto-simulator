@@ -28,7 +28,7 @@ async function run(){
     const digest=crypto.subtle.digest('SHA-256',bytes)
     return Promise.all([decode.call(this,bytes,...args),digest]).then(([buffer,hash])=>{
      const id=mixes[Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')]
-     if(id){ids.set(buffer,id);audit.decoded.push(id)}
+     if(id){ids.set(buffer,id);audit.decoded.push(id);audit.ctx=this}
      return buffer
     })
    }
@@ -39,7 +39,7 @@ async function run(){
      const time=this.context.currentTime
      audit.events.push([id,this.context.state,offset])
      if(lines[id]){
-      active.set(id,time-offset)
+      active.set(id,{since:time-offset,context:this.context})
       if(!audit.peaks[id])audit.peaks[id]=lines[id].map(()=>0)
      }
     }
@@ -47,7 +47,7 @@ async function run(){
    }
    AudioNode.prototype.connect=function(dest,...args){
     if(this instanceof GainNode&&dest===this.context.destination){
-     const ac=audit.ctx=this.context
+     const ac=this.context
      const monitor=ac.createScriptProcessor(2048,2,1)
      connect.call(this,monitor);connect.call(monitor,dest)
      monitor.onaudioprocess=e=>{
@@ -55,7 +55,10 @@ async function run(){
       let sum=0
       for(let i=0;i<x.length;i++)sum+=x[i]*x[i]
       const rms=Math.sqrt(sum/x.length)
-      for(const [id,since] of active){
+      for(const [id,{since,context}] of active){
+       // The story and character menu have independent playback clocks.
+       // A nominally silent story bus must never finish a combat check.
+       if(context!==ac)continue
        const t=audit.time[id]=e.playbackTime-since-2048/ac.sampleRate
        lines[id].forEach((center,i)=>{
         if(Math.abs(t-center)<.19)audit.peaks[id][i]=Math.max(audit.peaks[id][i],rms)

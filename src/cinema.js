@@ -1,7 +1,11 @@
 import * as T from 'three'
 import {mobile} from './platform.js'
 import {makeRin} from './rin.js'
+import {deskView} from './deskView.js'
 import {bookmark,workbook} from './bookmark.js'
+import {present} from './snacks.js'
+import {obon} from './obon.js'
+import {screening} from './eveningLocal.js'
 import {kamo} from './kamo.js'
 import {lodgings} from './room.js'
 import {softFocus} from './softFocus.js'
@@ -15,7 +19,7 @@ export function cinema(host){
  const focus=softFocus(renderer),anchor=new V(),aim=new V()
  const cast=[],image=new T.Scene()
  const shade=new T.Mesh(new T.PlaneGeometry(1,.826),shadowMaterial());shade.rotation.x=-Q
- let ticket,journal,room,river,pacePartner,actor,view=0,where='',street='',pose='',t=0,reset=true
+ let gift,dinner,desk,projection,showing=null,ticket,journal,room,river,pacePartner,actor,view=0,where='',street='',pose='',t=0,reset=true
  const current=()=>t
  function show(scene,sport,x,y,z,a,state,dt){
   const g=cast[+sport]??=makeRin(sport)
@@ -25,7 +29,7 @@ export function cinema(host){
   if(reset||pose!==state.pose)dt=.5
   reset=false;pose=state.pose
   g.root.position.set(x,y,z);g.root.rotation.y=-a
-  g.update(dt,{time:t,...state})
+  g.update(dt,{time:t,...state,talking:host.articulation(state.talking)})
   const study=['commons','books','night'].includes(state.pose)
   if(study){
    journal??=workbook()
@@ -47,6 +51,8 @@ export function cinema(host){
   return g
  }
  function hide(){
+  if(gift)gift.visible=false
+  if(dinner)dinner.root.visible=false
   if(actor)actor.root.visible=false
   shade.visible=false
   if(ticket)ticket.mesh.visible=false
@@ -94,7 +100,7 @@ export function cinema(host){
  }
  function prepare(key){
   if(view===key)return
-  view=key;street='';reset=true;hide()
+  view=key;street='';reset=true;hide();desk?.hide();projection?.hide()
   if(pacePartner)pacePartner.root.visible=false
  }
  function lens(pos,target,f,shift=0){
@@ -122,35 +128,49 @@ export function cinema(host){
   let count=1.96,above=.088,h=1.688,shift=0,fov=narrow?42:36,angle=.822,blur=3.34,connected=false
   const drift=sin(elapsed*.221),talking=movie.talk&&movie.who==='凛'
   if(run){
-   const u=run.visual??run.percent,dolly=min(1.114,run.seconds*.257)
+   const u=run.visual??run.percent
    x=9.127;z=run.z??(73.824-98.026*u);y=.502;a=0
-   const stride=run.tour?run.tempo*1.587:3.021+run.tempo*.416
-   show(scene,!run.tour,x,y,z,0,{pose:'jog',speed:stride,mood:.446,look:sin(t*1.154),talking,wind:.476,gold:glow},dt)
+   const touring=run.tour,stopped=run.stop>0
+   const crouch=run.talkMode==='crash'&&run.stop>0&&run.stop<2.45
+   const close=run.face>0&&!crouch
+   const together=touring?!!run.partner:true
+   const stride=stopped?0:touring?run.tempo*1.587:2.286+run.goal*1.376
+   if(together)show(scene,!touring,x,y,z,stopped?1.11:0,{
+     pose:'jog',speed:stride,mood:run.mood??.39,look:crouch?1.38:close?.894:sin(t*1.154),
+     glance:crouch?.887:0,talking:run.talking,wind:stopped?.111:.396,gold:glow},dt)
+   else hide()
+   const gap=run.gap??0
    if(run.duet){
+    if(pacePartner&&pacePartner.wardrobe!==host.studentId()){pacePartner.root.removeFromParent();pacePartner.dispose();pacePartner=null}
     pacePartner??=host.student()
+    pacePartner.backpack(false)
     const g=pacePartner.root
     if(g.parent!==scene)scene.add(g)
-    g.visible=true;g.rotation.y=0
-    g.position.set(10.299,.504,z+.795-(run.tempo-.36)*1.734)
-    pacePartner.update(dt,{time:t,speed:run.tour?stride:2.618+run.tempo*.941})
+    g.visible=!close;g.rotation.y=stopped?.936:0
+    g.position.set(10.258,.502,z-gap)
+    pacePartner.update(dt,{time:t,speed:stopped?0:touring?stride:2.286+run.tempo*1.376,
+      stance:crouch?{mode:'crouch',weight:T.MathUtils.smoothstep(2.45-run.stop,0,.57)}:null})
    }
-   // The side tracking shot is from the runner's eyes. Widen to both
-   // silhouettes on straights, return to her face as the bridge nears.
-   const follow=run.duet&&u>.288&&u<.593
-   if(pacePartner)pacePartner.root.visible=!!follow
-   const bob=.031*cos(t*17)
-   let angle=run.tour?.253+.092*sin(t*.219):1.862+.12*sin(t*.336)
-   const dist=narrow?4.082:3.751
-   if(follow){
-    anchor.set(10.061+drift*.433,1.741+bob,z+(narrow?4.521:4.159))
-    aim.set(9.672,1.625,z-.483)
+   const bob=stopped?0:.022*cos(t*17)
+   if(close){
+    anchor.set(x+.511,2.061+bob,z-1.331)
+    aim.set(x,1.922,z-.063)
+   }else if(touring){
+    anchor.set(10.813,1.746+bob,z+1.359);aim.set(x,1.606,z-2.68)
    }else{
-    anchor.set(x+sin(angle)*dist,1.63+bob,z+cos(angle)*dist)
-    aim.set(x,1.421,z-.321)
+    const span=Math.abs(gap)
+    let side=!stopped&&u>.41&&u<.72&&!narrow
+    if(side){
+     anchor.set(13.994+span*.497,1.46+bob,z-1.63-gap*.5)
+    }else{
+     const dist=(narrow?5.46:3.933)+span*.473
+     anchor.set(9.68+(narrow?.48:1.711)*sin(t*.167),crouch?1.36:1.876+bob,z-dist-gap*.5)
+    }
+    aim.set(9.696,crouch?1.108:1.431,z-.5*gap)
    }
    count=anchor.distanceTo(aim)
-   lens(anchor,aim,follow?45:46)
-   blur=1.716
+   lens(anchor,aim,close?39:touring?52:narrow?49:41)
+   blur=close?3.776:1.346
   }else{
    if(cover){
     count=(narrow?2.352:2.216)+.093*sin(t*.188)
@@ -194,7 +214,7 @@ export function cinema(host){
  }
  function drawCampus(movie,dt,elapsed){
   const {k=0,pair,emotional,rainy}=movie
-  const base=seating[where],narrow=camera.aspect<.9,night=where==='night'||movie.p===3||movie.evening
+  const base=movie.pudding||movie.supper?seating.gift:seating[where],narrow=camera.aspect<.9,night=where==='night'||movie.p===3||movie.evening
   const q=sin(elapsed*.241),j=cos(elapsed*.171)
   let distance=5.74,radius=0
   if(pair&&base){
@@ -204,10 +224,10 @@ export function cinema(host){
    const mood=where==='night'?(recover?-.12:-.885):emotional?-.1:.445
    const talk=movie.talk&&movie.who==='凛'
    const card=where==='night'?'score':where==='commons'&&movie.lines?.[k]?.includes('两个空方格')?'plan':''
-   const shy=where==='cafe'&&rainy&&k===1&&elapsed>.384
+   const shy=where==='cafe'&&(rainy||movie.pudding)&&k===1&&elapsed>.384
    const joy=where==='cafe'&&rainy&&k===3&&elapsed%4>.815&&elapsed%4<2.136
    show(host.scene,false,x,y,z,a,{seated,inside:true,pose:where,mood:joy?.817:mood,shy,joy,
-     reading,talking:talk,look:reading?.205:recover?-.624:shy?-.963:-.241,bookmark:card},dt)
+     reading:reading||movie.pudding&&k===0,talking:talk,look:reading?.205:recover?-.624:shy?-.963:-.241,bookmark:card},dt)
    const high=y+(seated?1.087:1.451)
    let theta=a+(.189*q-.183),lift=.136
    distance=(k%3===0?1.979:k%3===1?1.243:1.582)+.093*q
@@ -221,6 +241,33 @@ export function cinema(host){
    aim.set(x,high,z)
    lens(anchor,aim,narrow?41:36,narrow?0:k%2?.071:-.065)
    radius=3.593
+   if(movie.supper){
+    dinner??=obon()
+    if(!dinner.root.parent)host.scene.add(dinner.root)
+    dinner.place(x,z,a,movie.supper,t)
+    if(k===0){
+     const near=.879+(narrow?.159:.14),drift=.028*j
+     anchor.set(x+sin(a)*1.65+cos(a)*drift,1.616+.032*q,z-cos(a)*1.65+sin(a)*drift)
+     aim.set(x+sin(a)*near,.941,z-cos(a)*near)
+     lens(anchor,aim,narrow?68:38)
+     distance=anchor.distanceTo(aim);radius=1.42
+    }
+   }
+   if(movie.pudding){
+    gift??=present()
+    if(!gift.parent)host.scene.add(gift)
+    gift.visible=true
+    gift.rotation.y=-a+PI
+    const u=Math.min(1,elapsed*.681)
+    const d=.872-.17*u*u*(3-2*u)
+    gift.position.set(x+sin(a)*(k===0?d:.702)-cos(a)*.062,.848,z-cos(a)*(k===0?d:.702)-sin(a)*.062)
+    if(k===0){
+     anchor.set(gift.position.x+sin(a)*.396,1.147,gift.position.z-.115)
+     aim.copy(gift.position);aim.y+=.051;aim.z-=.043
+     lens(anchor,aim,narrow?61:33)
+     distance=anchor.distanceTo(aim);radius=5.172
+    }
+   }
    if(card&&(where==='night'?k===0:true)){
     distance=insert(false,q);radius=5.211
    }
@@ -232,6 +279,13 @@ export function cinema(host){
    if(where==='gate'){
     anchor.set(4.381+j*1.839,3.48+1.439*j,12.991-5.878*q);aim.set(-1.762,5.426,-34.778)
     lens(anchor,aim,49)
+   }else if(where==='hall'&&movie.lecture!=null){
+    // Stand in the front aisle looking directly toward the chalkboard.
+    const centre=-4.669,z0=-91.911,focusX=narrow?(k===1?2.942:-.91):0
+    distance=narrow?10.31:8.707
+    anchor.set(centre+focusX+sin(.058)*distance+.125*q,2.418,z0+cos(.058)*distance)
+    aim.set(centre+focusX,2.227,z0)
+    lens(anchor,aim,narrow?Math.max(54,Math.atan(2.727/(distance*camera.aspect))*360/PI):Math.max(38,Math.atan(5.875/(distance*camera.aspect))*360/PI))
    }else if(where==='board'){
     anchor.set(x+.13*j,1.465,z);aim.set(x+sin(a)*1.284,1.369,z-cos(a)*1.284)
     lens(anchor,aim,narrow?54:43)
@@ -249,10 +303,17 @@ export function cinema(host){
   t+=dt
   camera.aspect=renderer.domElement.width/renderer.domElement.height
   where=movie.shots?.[movie.k]||movie.place
-  const key=where+'-'+(movie.k??0)+'-'+movie.title+(run?'run':'')
+  const key=where+'-'+(movie.k??0)+'-'+movie.title+(movie.desk?'desk':'')+(run?'run':'')
   prepare(key)
   camera.far=where==='bank'||where==='sunset'?900:35400
-  if(where==='bank'||where==='sunset')drawBank(movie,dt,elapsed,run)
+  if(movie.projection){
+   projection??=screening(host)
+   if(showing!==movie){projection.begin();showing=movie}
+   projection.draw(dt,t,movie,{camera,show,hide,focus,lens})
+  }else if(movie.desk){
+   desk??=deskView(host)
+   desk.draw(movie,dt,t,{camera,show,hide,focus,lens})
+  }else if(where==='bank'||where==='sunset')drawBank(movie,dt,elapsed,run)
   else if(where==='home'){
    room??=lodgings()
    const night=!movie.opening&&movie.p>=2
@@ -261,7 +322,7 @@ export function cinema(host){
   }else drawCampus(movie,dt,elapsed)
  }
  function leave(){
-  prepare(0)
+  prepare(0);showing=null
   if(pacePartner)pacePartner.root.visible=false
   if(mobile){
    if(river){river.dispose();river=null}
