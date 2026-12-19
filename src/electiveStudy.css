@@ -1,0 +1,133 @@
+/* Free electives · paper timetable, action controls and lab instruments */
+.els {
+ --ink:#124543;--teal:#19675f;--muted:#53726b;--line:#c5d3c8;
+ --paper:#fcf9ef;--orange:#dc6735;--soft:#e8efe5;
+ color:var(--ink);line-height:1.52;font-size:15px;
+ container-type:inline-size;isolation:isolate;min-width:0;text-align:left;
+ font-variant-numeric:tabular-nums;
+}
+.els * {box-sizing:border-box}
+.els small,.els .els-hint,.els .els-cost {color:var(--muted);font:inherit;font-size:12px;line-height:1.5}
+.els small {display:block}
+.els .els-btn {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ cursor:pointer;min-width:0;max-width:100%;min-height:42px;
+ padding:8px 12px;font:inherit;font-size:14px;font-weight:600;line-height:1.45;
+ letter-spacing:0;color:var(--ink);background:#fffdf6;border-radius:10px;
+ border:1px solid var(--line);box-shadow:none;text-wrap:pretty;
+ white-space:normal;text-align:center;touch-action:manipulation;
+}
+.els .els-btn svg,.els .els-cartouche svg,.els .els-title svg {width:19px;height:19px;flex:none}
+.els .els-btn svg {pointer-events:none}
+.els .els-btn.picked,.els .els-btn.wide-cta,.els .els-btn.highlight {background:var(--ink);border-color:var(--ink);color:#fffcf0}
+.els .els-btn.picked small {color:inherit}
+.els .els-btn.highlight {background:#bd5228;border-color:#bd5228}
+.els .els-btn.remove {background:#f7f4e8;color:#8c4e33;border-color:#c6ae9f}
+.els .els-btn.wide-cta {width:100%;min-height:45px;margin:12px 0 3px;font-size:15px}
+.els .els-btn:focus-visible {outline:3px solid #e8814e;outline-offset:2px}
+.els .els-btn:active {transform:translateY(1px)}
+@media (hover:hover){.els .els-btn:hover {border-color:#d46636;box-shadow:0 0 0 1px #d46636}}
+.els .els-sr {clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute}
+.els .els-tabs,.els .els-tools,.els .els-pills,.els .els-row,.els .els-cartouche,.els .els-title {
+ display:flex;align-items:center;gap:8px
+}
+.els .els-row {justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:14px 0 7px;font-size:15px}
+.els .els-row small {margin-left:auto}
+.els .els-cartouche {font-size:17px}
+.els .els-cartouche svg,.els .els-title svg {color:#c76334}
+.els .els-tabs {width:max-content;max-width:100%;background:#e3eae0;padding:4px;border-radius:12px;margin-bottom:12px;gap:4px}
+.els .els-tabs .els-btn {min-height:36px;background:transparent;border:0;border-radius:9px;padding:7px 17px}
+.els .els-tabs .els-btn.picked {background:var(--ink)}
+.els .els-hint {margin:8px 0}
+.els .els-tools {margin-bottom:12px;justify-content:space-between;flex-wrap:wrap}
+.els .els-tools>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.els .els-tools .back {min-height:34px;padding:6px 10px 6px 5px}
+.els .els-title {font-size:22px;font-weight:750;line-height:1.3}
+.els .els-title svg {height:26px;width:26px}
+.els .els-cost {margin:4px 0 10px}
+.els .els-pills {flex-wrap:wrap;align-items:stretch;gap:7px;margin:8px 0}
+.els .els-pills .els-btn {flex:1 1 auto}
+.els .els-note,.els .els-brief,.els .els-pending {
+ padding:11px 14px;margin:9px 0;border-radius:10px;background:var(--soft);font-size:14px
+}
+.els .els-note strong {font-weight:750;color:#145b54;margin-right:12px}
+.els .els-note.review,.els .els-brief {background:#f1e8d4}
+.els .els-pending {font-size:13px;text-align:center;border:1px dashed var(--line);background:transparent;color:var(--muted)}
+.els .els-brief {display:flex;gap:14px;align-items:center}
+.els .els-brief img {width:33%;max-height:94px;object-fit:cover;border-radius:7px}
+.els .els-plan {display:grid;gap:7px}
+.els .els-day {display:grid;grid-template-columns:77px 1fr;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:#fffdf6;overflow:hidden}
+.els .els-day.today {border-color:#19675f}
+.els .els-day>div:first-child {display:grid;place-content:center;text-align:center;background:#e4ebdd;font-size:18px;padding:4px 7px}
+.els .els-day.today>div:first-child {color:var(--paper);background:var(--ink)}
+.els .els-day.today>div:first-child small {color:#eeddaf}
+.els .els-day>div:nth-child(2){min-width:0;padding:5px 9px}
+.els .els-slot,.els .els-day .els-btn,.els .els-noon,.els .els-gap {
+ display:grid;grid-template-columns:100px 1fr 24px;text-align:left;width:100%;align-items:center;
+ gap:6px;border:none;background:none;padding:4px 7px;min-height:31px;font-size:14px;border-radius:6px
+}
+.els .els-day .els-btn {min-height:37px;border:1px solid transparent}
+.els .els-day .els-btn svg {justify-self:end;color:#638c81;width:16px;height:16px}
+.els .els-day .els-btn.checked svg {color:#d36132}
+.els .els-noon {background:#f6f0df;color:#8f5a30;font-size:13px}
+.els .els-noon small {color:inherit}
+.els .els-gap {display:block;font-size:12px;color:var(--muted)}
+.els .els-day .els-btn.free {display:block;color:#146058;font-size:13px}
+.els .els-tiles,.els .els-dials {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.els .els-card {
+ display:grid;align-content:start;gap:3px;background:#fffdf7;border:1px solid var(--line);
+ border-radius:13px;padding:14px 15px 10px;font-size:14px
+}
+.els .els-card .els-pills {margin-bottom:2px}
+.els .els-card .els-pills .els-btn {padding:7px 10px}
+.els .els-card.active {background:#e6efe2;border-color:#73958a}
+.els .els-card>div:nth-child(3){margin-top:7px}
+.els .els-diagram {display:block;background:none;width:100%;height:auto;max-height:min(38dvh,310px);margin:9px auto}
+.els .els-cscore {display:flex;align-items:center;gap:5px;font-size:17px;letter-spacing:.02em}
+.els .els-cscore span:last-child {color:#b95022}
+.els .els-traces {display:grid;gap:5px;font-size:14px}
+.els .els-traces b {margin-right:12px}
+.els .els-dials {grid-template-columns:repeat(auto-fit,minmax(148px,1fr));margin:10px 0;align-items:end}
+.els .els-dial {background:#f0f1e7;border-radius:10px;padding:7px 8px}
+.els .els-dial small {margin:0 0 4px 5px}
+.els .els-dial>div {display:flex;align-items:center;justify-content:space-between;gap:3px}
+.els .els-dial .els-btn.knob {padding:7px;width:36px;min-height:36px;flex:none}
+.els .els-dial strong {font-size:15px}
+.els .els-bars {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0}
+.els .els-bars>div {padding:8px 10px;background:#efeada;border-radius:9px;display:grid;align-content:center}
+.els .els-bars strong {font-size:19px}
+.els .els-bars .bad,.els .els-tests .bad {color:#a83f22;background:#f7e2d5}
+.els .els-bars .good,.els .els-tests .good {color:#1b5a45;background:#e0eddb}
+.els .els-records,.els .els-tests {display:grid;gap:6px}
+.els .els-records .els-btn,.els .els-tests>div {display:flex;justify-content:space-between;align-items:center;border-radius:9px;padding:10px 13px}
+.els .els-poem {
+ display:flex;flex-direction:row-reverse;justify-content:center;gap:30px;background:var(--ink);
+ color:#fff2db;border-radius:11px;padding:16px 0;height:205px;font:18px serif;letter-spacing:.2em
+}
+.els .els-poem span {writing-mode:vertical-rl}
+@container (max-width:500px){
+ .els .els-tiles {grid-template-columns:1fr}
+ .els .els-title {font-size:19px}
+ .els .els-btn {font-size:13px;padding:7px 10px}
+ .els .els-tools>div {display:block;text-align:right}
+ .els .els-dials {grid-template-columns:1fr}
+ .els .els-dial {display:flex;align-items:center;justify-content:space-between;padding:5px 8px}
+ .els .els-dial small {margin:0 0 0 4px}
+ .els .els-dial>div {width:60%;min-width:146px}
+ .els .els-bars>div {padding:7px}
+ .els .els-bars strong {font-size:16px}
+ .els .els-day {grid-template-columns:55px 1fr}
+ .els .els-day>div:first-child {font-size:15px}
+ .els .els-day>div:first-child small {font-size:10px}
+ .els .els-day>div:nth-child(2) {padding:5px}
+ .els .els-day .els-btn,.els .els-noon {grid-template-columns:76px 1fr auto;gap:4px;padding:4px;font-size:13px}
+ .els .els-day .els-btn small {font-size:11px}
+ .els .els-brief {gap:8px;padding:8px}
+ .els .els-brief img {width:28%}
+}
+@container (max-width:310px){
+ .els .els-day .els-btn {display:flex;flex-wrap:wrap;justify-content:flex-start}
+ .els .els-day .els-btn svg {display:none}
+ .els .els-tabs .els-btn {padding:7px}
+ .els .els-bar strong {font-size:14px}
+}

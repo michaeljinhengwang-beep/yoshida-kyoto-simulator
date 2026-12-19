@@ -1,11 +1,12 @@
 {
   "name": "yoshida-kyoto-simulator",
   "version": "1.0.0",
-  "description": "吉田的秋天 · 京都大学模拟器，离线浏览器版",
+  "description": "自由选修 · 京都大学模拟器，离线浏览器版",
   "main": "src/main.js",
   "scripts": {
     "build": "node build.cjs play",
     "build:pages": "node build.cjs play && node build.cjs webmobile && node pages.cjs",
+    "test:week": "node qa/electiveWeek.mjs && node qa/electiveStudy.mjs && node qa/electivePeople.mjs",
     "test:mobile": "node build.cjs touchqa && node qa/mobile.cjs",
     "test": "node build.cjs qa && node qa/v4/check.cjs"
   },

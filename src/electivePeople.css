@@ -1,0 +1,152 @@
+/* The campus address book, conversations and diary share the same paper palette. */
+.ep-phone {
+  --ep-ink:#124543;
+  --ep-tint:#17625d;
+  --ep-soft:#e2eee7;
+  --ep-fade:#536c68;
+  --ep-edge:#174b4424;
+  font-size:15px;
+  line-height:1.55;
+  color:var(--ep-ink);
+  padding:2px 0 8px;
+  max-width:780px;
+  margin:0 auto;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+  container-type:inline-size;
+}
+.ep-phone *, .ep-phone *::before, .ep-phone *::after {box-sizing:border-box}
+.ep-phone .ep-btn {
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  min-height:40px;
+  min-width:0;
+  max-width:100%;
+  padding:8px 14px;
+  white-space:normal;
+  line-height:1.42;
+  text-align:center;
+  color:var(--ep-ink);
+  font:inherit;
+  font-weight:600;
+  font-size:14px;
+  background:#fffdf8;
+  border:1px solid var(--ep-edge);
+  border-radius:12px;
+  cursor:pointer;
+  box-shadow:none;
+  touch-action:manipulation;
+}
+.ep-phone .ep-btn:hover {border-color:var(--ep-tint)}
+.ep-phone .ep-btn:focus-visible, .ep-phone input:focus-visible {outline:2px solid #ec713f;outline-offset:2px}
+.ep-phone .ep-btn:is(.selected,.primary) {background:var(--ep-ink);color:#fffdf8}
+.ep-phone .ep-btn:is(.ghost,.ep-contact,.ep-note) {background:transparent;border-color:transparent}
+.ep-phone .ep-btn.light {background:var(--ep-soft)}
+.ep-phone small, .ep-phone .ep-muted {font-size:13px;line-height:1.5;font-weight:500;color:var(--ep-fade)}
+.ep-phone .ep-muted {margin-top:10px;text-align:center}
+.ep-phone .ep-badge {
+  display:inline-grid;place-items:center;
+  color:#fff;background:#bc4924;
+  border-radius:20px;min-width:20px;
+  height:20px;padding:0 5px;font-size:12px;line-height:1
+}
+.ep-phone .ep-portrait {display:block;width:100%;height:auto}
+.ep-phone .ep-face {display:block;flex:0 0 54px;width:54px}
+.ep-phone h4 {font-size:16px;color:var(--ep-ink);letter-spacing:0;margin:16px 0 10px}
+.ep-phone .ep-tabs, .ep-phone .ep-actions, .ep-phone .ep-profile, .ep-phone .ep-plan, .ep-phone .ep-baseline, .ep-phone .ep-entry {display:flex;gap:8px;align-items:center}
+.ep-phone .ep-tabs>small {margin-left:auto}
+.ep-phone .ep-tabs .ep-btn:not(.selected) {background:transparent;border-color:transparent}
+.ep-phone .ep-list {margin:10px 0;background:#fffdf7;border:1px solid var(--ep-edge);border-radius:18px;padding:0 12px}
+.ep-phone .ep-contact, .ep-phone .ep-note {
+  justify-content:flex-start;gap:14px;width:100%;text-align:left;
+  border:none;border-radius:0;padding:16px 6px;font-weight:500
+}
+.ep-phone .ep-contact+.ep-contact, .ep-phone .ep-note+.ep-note {border-top:1px solid var(--ep-edge)}
+.ep-phone :is(.ep-contact,.ep-note):hover {background:#12454308}
+.ep-phone .ep-lines {display:flex;flex-direction:column;flex:1;gap:4px;min-width:0}
+.ep-phone .ep-baseline strong, .ep-phone .ep-profile strong {font-size:17px;font-weight:700}
+.ep-phone .ep-baseline small, .ep-phone .ep-baseline b {margin-left:auto;flex:none}
+.ep-phone .ep-baseline i {font-style:normal;font-size:12px;font-weight:600;color:#844320;background:#ffe5c8;padding:1px 6px;border-radius:5px}
+.ep-phone .ep-preview {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--ep-fade)}
+.ep-phone .ep-note {padding:12px 6px;align-items:flex-start}
+.ep-phone .ep-note .ep-face {flex-basis:40px}
+.ep-phone .ep-note span span, .ep-phone .ep-profile small, .ep-phone .ep-plan strong {display:block}
+.ep-phone .ep-profile {padding:0 0 12px;border-bottom:1px solid var(--ep-edge);gap:12px;flex-wrap:wrap}
+.ep-phone .ep-profile .ep-tabs {margin-left:auto;gap:4px}
+.ep-phone .ep-actions, .ep-phone .ep-plan {flex-wrap:wrap}
+.ep-phone .ep-plan {margin:10px 0;padding:12px 16px;border-radius:14px;background:#f7ecd2;border-left:4px solid #d17a43;justify-content:space-between;gap:10px}
+.ep-phone .ep-plan small {color:#705030}
+.ep-phone .ep-plan strong {font-size:16px}
+.ep-phone .ep-plan .ep-btn.ghost {color:#803318}
+.ep-phone .ep-log {
+  display:flex;flex-direction:column-reverse;
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  min-height:116px;max-height:clamp(160px,33vh,385px);
+  padding:12px 6px;
+  scrollbar-width:thin;
+}
+.ep-phone .ep-log>div {display:flex;flex:none;gap:7px;flex-direction:column}
+.ep-phone .ep-log small {align-self:center;font-size:12px;margin:2px 0}
+.ep-phone .ep-bubble {
+  align-self:flex-start;
+  border-radius:4px 18px 18px;
+  padding:10px 15px;
+  max-width:min(83%,32em);
+  white-space:pre-wrap;
+  background:#fffefa;
+  color:var(--ep-ink);
+  border:1px solid var(--ep-edge);
+  user-select:text
+}
+.ep-phone .ep-bubble.me {align-self:flex-end;border-radius:18px 4px 18px 18px;color:#fff;background:var(--ep-ink)}
+.ep-phone .ep-entry {margin-top:10px;align-items:stretch}
+.ep-phone .ep-entry input {
+  display:block;flex:1;width:auto;min-width:0;
+  border:1px solid #12454348;border-radius:12px;
+  color:var(--ep-ink);background:#fffefa;
+  padding:10px 14px;line-height:1.35;text-align:left;
+  font-size:16px;letter-spacing:0;user-select:text
+}
+.ep-phone .ep-quick .ep-btn {font-size:13px;min-height:36px;padding:6px 11px}
+.ep-phone .ep-empty {width:100%;padding:16px;color:var(--ep-fade);text-align:center;font-size:14px;align-self:center}
+.ep-phone .ep-log .ep-empty {max-width:420px}
+.ep-phone .ep-days, .ep-phone .ep-slots {display:flex;gap:6px;margin:10px auto 14px}
+.ep-phone .ep-days .ep-btn, .ep-phone .ep-slots>* {flex-direction:column;gap:2px;padding:8px 1px;flex:1}
+.ep-phone .ep-days .selected small {color:#d6eee3}
+.ep-phone .ep-days strong, .ep-phone .ep-slots strong {font-size:17px}
+.ep-phone .ep-busy {display:flex;align-items:center;justify-content:center;opacity:.62}
+.ep-phone .ep-uncertain {border-style:dashed}
+.ep-phone .ep-dayline {display:flex;flex-wrap:wrap;gap:7px}
+.ep-phone .ep-dayline span {display:inline-block;padding:7px 12px;background:#fffdf7;border:1px solid var(--ep-edge);border-radius:9px;font-size:14px}
+.ep-phone .ep-dayline .here {background:var(--ep-soft)}
+.ep-phone .ep-intro {margin:12px 0}
+.ep-phone blockquote {font-size:15px;border-left:3px solid var(--ep-tint);padding:8px 16px;margin:14px 0;background:#fffdf7;border-radius:0 10px 10px 0}
+@container (max-width:540px) {
+  .ep-phone .ep-profile .ep-tabs {width:100%}
+  .ep-phone .ep-profile {gap:6px}
+  .ep-phone .ep-profile .ep-tabs .ep-btn {flex:1}
+  .ep-phone .ep-btn {font-size:14px;padding:7px 9px}
+  .ep-phone .ep-bubble {max-width:92%;padding:8px 12px}
+  .ep-phone .ep-contact {padding:12px 0;gap:10px}
+  .ep-phone .ep-face {flex-basis:42px}
+  .ep-phone .ep-plan {padding:10px}
+  .ep-phone .ep-baseline strong {font-size:15px}
+  .ep-phone .ep-tabs {gap:4px}
+  .ep-phone .ep-baseline {gap:4px}
+  .ep-phone .ep-days {gap:3px}
+  .ep-phone .ep-days .ep-btn {padding:6px 1px;border-radius:9px}
+  .ep-phone .ep-slots {display:grid;grid-template-columns:1fr 1fr}
+  .ep-phone .ep-slots .ep-empty {grid-column:1/-1}
+}
+@container (max-width:330px) {
+  .ep-phone .ep-baseline i {display:none}
+  .ep-phone .ep-tabs>small {font-size:11px}
+}
+@media(max-height:480px) {
+  .ep-phone .ep-log {max-height:134px}
+  .ep-phone .ep-profile {padding-bottom:6px}
+  .ep-phone .ep-profile .ep-face {flex-basis:38px}
+}

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mobile} from './platform.js'
 import {airUniforms} from './air.js'
-import {dates,hours} from './term.js'
+const hours=[540,765,1015,1190]
 
 const {min,max,floor}=Math
 const clamp=x=>min(1,max(0,x))
@@ -16,12 +16,12 @@ export function clearSeason(scene,sun,ambient){
  ambient.color.copy(sky);ambient.groundColor.copy(soil)
  sun.color.copy(solar);scene.fog.color.copy(concrete)
 }
-export function season(scene,sun,ambient,date,slot,late=false,wet=false){
- const clock=late?hours[3]:hours[slot]??hours[0]
+export function season(scene,sun,ambient,date,slot,late=false,wet=false,minutes){
+ const clock=minutes??(late?hours[3]:hours[slot]??hours[0])
  // The last light falls later in July than on the first day of classes.
  const glint=clamp((clock-972)/142)*(1-.41*clamp(date/95))
  const after=clamp((clock-1105)/115),sunset=glint*(1-after)
- const spring=clamp((20-date)/12),rain=+(wet||date===dates.rain)
+ const spring=clamp((20-date)/12),rain=+wet
  day.set(spring,1-spring,after,rain)
  airUniforms.yDusk.value=sunset*(1-rain)
  airUniforms.hour.value=clamp((clock-845)/265)

@@ -26,7 +26,7 @@ import {makeStudent} from './student.js'
 import {quality} from './quality.js'
 import {visibility} from './visibility.js'
 import campus from './campus.js'
-import {semester} from './semester.js'
+import {elective} from './elective.js'
 let term=null
 import {libAt} from './upperLibrary.js'
 import kiyo from './kiyo.js'
@@ -51,7 +51,7 @@ let world,c,idx=0,spawn,player,cast=[],clock=558,time=0,last=0,mode='',ride=null
 let yaw=0,pitch=0,heading=0,zoom=3.7,first=false,ground=0,vy=0,air=false,vx=0,vz=0,elevation=0,boom=3.7,profile=0,hold=0
 let lastInput=performance.now(),busy=true,limit=mobile?30:0,dirty=true,shadowTick=-1,notify=0,stamp=new Set(),arrived=null,manual=null
 try{const s=JSON.parse(localStorage.getItem('yoshida.1')||'{}');graphicsDetail=s.graphicsDetail||{};if(Number.isFinite(s.wallet))wallet=s.wallet;inventory=s.inventory||{};stamp=new Set(s.stamps||[]);profile=[0,1,10,11,12].includes(s.profile)?s.profile:0;choice=[-1,0,1,2].includes(s.graphics)?s.graphics:s.shading===false?2:-1;limit=s.limit===30?30:s.fixedFps&&s.limit===60?60:mobile?30:0}catch{}
-function save(){try{localStorage.setItem('yoshida.1',JSON.stringify({wallet,inventory,profile,stamps:[...stamp],limit,fixedFps:true,graphics:preset.option,graphicsDetail:preset.changes,shading:preset.tier!==2}))}catch{}}
+function save(){try{localStorage.setItem('yoshida.1',JSON.stringify({wallet,inventory,profile:term?.original??profile,stamps:[...stamp],limit,fixedFps:true,graphics:preset.option,graphicsDetail:preset.changes,shading:preset.tier!==2}))}catch{}}
 let pad=null,boxed=false,lost=false
 function mobileError(message){
  busy=true;pad?.reset();keys.clear();combat?.pause(true)
@@ -311,6 +311,7 @@ function move(dt){
  camera.position.x-=dir.z*shoulder;camera.position.z+=dir.x*shoulder
  eye.set(P.x,elevation+head,P.z)
  const blocked=!combat?.inDomain&&physics.cameraEnd(camera.position,eye)
+ term?.limitCamera(eye,camera.position)
  const maxArm=camera.position.distanceTo(eye)
  if(face||first||maxArm<armLength||!Number.isFinite(armLength))armLength=maxArm
  else armLength=damp(armLength,maxArm,12,dt)
@@ -322,6 +323,7 @@ function move(dt){
  closeUp=blocked||armLength<(closeUp?.81:.598)
  player.root.visible=boom>.58&&!closeUp
  if(!player.root.visible)camera.position.copy(eye)
+ if(term?.cameraOpen){player.root.visible=false;contact.visible=false}
  const drift=player.root.visible&&shoulder?Math.atan2((camera.position.z-P.z)*dir.x-(camera.position.x-P.x)*dir.z,7.5+boom):0
  camera.rotation.set(face?-.15:pitch,-a+drift,0,'YXZ')
  if(flight||air||combat?.active||len||key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))idle()
@@ -359,7 +361,7 @@ function draw(dt){
   }else{a.owed=0;a.began=false}
  }
  if(idx===0&&!ride&&!combat?.inDomain&&!combat?.cinematic&&term?.active){
-  season(scene,sun,ambient,term.state.d,term.state.p)
+  season(scene,sun,ambient,term.state.d,term.state.p,false,term.state.rain,clock)
  }
  if(c.mathBoard)c.mathBoard.visible=!!term?.active
  term?.roam(dt,P,idx===0&&!ride&&!practice&&!combat?.inDomain&&!combat?.cinematic)
@@ -413,7 +415,7 @@ function hudUpdate(){
  use.hidden=!nearest
  if(nearest)use.innerHTML=nearest.vendor?.dead?'暂停营业　·　'+nearest.title:'<kbd>E</kbd>'+nearest.action+'　'+nearest.title
  text('#task',goal?goal.action+' · '+goal.title+'　'+Math.ceil(d(goal))+' m':calendar?term.storyPrompt():'本区旅印已集齐')
- $('#objective').hidden=calendar&&(term.august||(!goal&&!term.storyPrompt()))
+ $('#objective').hidden=calendar&&((!goal&&!term.storyPrompt()))
  $('#arrow').hidden=calendar&&!goal
  $('#arrow').style.transform='rotate('+(goal?atan2(goal.x-P.x,P.z-goal.z)-yaw:0)+'rad)'
  text('#arrow',goal?'↑':'✓')
@@ -611,17 +613,17 @@ function bag(){
  const r=line();button(r,'旅印记录',journal,'go');button(r,'步行地图',atlas)
 }
 let prelinked=false
+function select(v,quiet=false){
+   if(flight&&launch)go(...launch)
+   combat?.dispose();combat=null
+   profile=v;if(!quiet)save();cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
+   if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw,pitch,ground)
+   player=person(profile,P.x,P.y,P.z,heading);spawn.costumes.refresh();attachCombat();close();first=false
+   if(!quiet)toast(mobile?(v>=10?'点按术式施放，右侧滑动瞄准':'左侧移动，右侧滑动转向'):v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
+ }
 function switcher(){
  trail=null;forced=false
  panel('cast','KYOTO　 /　 01 — 05','选择角色',true)
- function select(v){
-   if(flight&&launch)go(...launch)
-   combat?.dispose();combat=null
-   profile=v;save();cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
-   if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw,pitch,ground)
-   player=person(profile,P.x,P.y,P.z,heading);spawn.costumes.refresh();attachCombat();close();first=false
-   toast(mobile?(v>=10?'点按术式施放，右侧滑动瞄准':'左侧移动，右侧滑动转向'):v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
- }
  const h=line()
  for(let v of [0,1])button(h,(v===profile?'✓　':'')+['灰色短袖 · 牛仔裤','红色运动外套'][v],()=>select(v),v===profile?'go':'')
  para(mobile?'点选下方角色。右手滑动瞄准，点术式施放。命中 NPC 会使其死亡，可在地图中重进本区恢复。':'J / K / L 朝镜头方向施放术式。G 可直接展开领域，再按 G 回到原处。空格跳过演出，蓄力时可直接发射。术式命中 NPC 即死亡，按 1 / 2 / 3 重进本区可恢复。')
@@ -649,7 +651,7 @@ function pause(){
  if(combat?.cinematic)button(r,'跳过演出',()=>{combat.press('Space',yaw);close()})
  if(combat?.inDomain)button(r,'解除领域',()=>{combat.press('G',yaw);close()})
  if(!ride&&!combat?.inDomain&&!combat?.cinematic){
-  button(r,term?.active?'P　手机日程':'第一学期 · 每周三，鸭川见',()=>{close();term.open()})
+  button(r,term?.active?'P　手机日程':'自由选修 · 第一周',()=>{close();term.open()})
   if(flight&&mobile)button(r,'返回起飞点',()=>{close();press('KeyZ')})
   if(mobile){button(r,'步行地图',atlas);button(r,'乘车',()=>board());button(r,'切换角色',switcher);button(r,'旅印',journal);button(r,'行囊',bag)}else{
   button(r,'M　步行地图',atlas);button(r,'B　乘车',board);button(r,'C　切换角色',switcher);button(r,'旅印',journal);button(r,'I　行囊',bag)
@@ -783,8 +785,18 @@ async function init(){
  await compose.prime(scene,camera,view=>selection.select(view,sun,preset.active.detail),()=>selection.restore())
  if(lost)return
  draw(0);busy=false;$('#loading').hidden=true
- term=semester({
-  renderer,scene,student:(who)=>spawn(who??(profile===1?1:0)),studentId:()=>profile===1?1:0,world:()=>world,notify:toast,press,
+ term=elective({
+  renderer,scene,position:()=>P,view:()=>camera,region:()=>idx,profile:()=>profile,
+  dress(v){if(v!==profile)select(v,true)},
+  aim(a,p){yaw=a;pitch=p;dirty=true},refresh(){draw(0)},
+  photo(){
+   paintWorld()
+   const src=renderer.domElement,c=document.createElement('canvas')
+   c.width=Math.min(700,src.width);c.height=Math.round(c.width*src.height/src.width)
+   c.getContext('2d').drawImage(src,0,0,c.width,c.height)
+   return c.toDataURL('image/jpeg',.83)
+  },
+  student:(who)=>spawn(who??(profile===1?1:0)),studentId:()=>profile===1?1:0,world:()=>world,notify:toast,press,
   busy:()=>!!(mode||practice||busy||ride||combat?.cinematic||combat?.inDomain),
   campus(){if(idx!==0||ride)visit(0)},
   warp(...at){go(...at);first=false;hud.hidden=false},
@@ -799,7 +811,7 @@ async function init(){
   followSpace:(a,b)=>physics.rayDist(a,b,.186),
   filmFrame(cam,dt,night,render,movie,wet){
    season(scene,sun,ambient,movie.d??0,movie.p??0,night,wet)
-   if(c.mathBoard){c.mathBoard.visible=true;c.mathBoard.topic?.(movie.lecture)}
+   if(c.mathBoard)c.mathBoard.visible=false
    time+=dt;player.root.visible=false;contact.visible=false
    for(const a of cast){
     if(a===player||a.dead){a.root.visible=false;continue}

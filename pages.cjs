@@ -56,7 +56,7 @@ function pack(input){
  const end=bytes.indexOf('</script>',start)
  assert(start>0 && credits>end && end-start>1e6,input+' must be built first')
  const head=bytes.toString('utf8',0,start),tail=bytes.toString('utf8',end+9)
- assert(head.includes('每周三，鸭川见 · 第一学期'),'Expected a public build in '+input)
+ assert(head.includes('自由选修 · 第一周'),'Expected a public build in '+input)
  const files=[]
  let size=0
  const code=bytes.subarray(start+8,end),sections=ranges(code)

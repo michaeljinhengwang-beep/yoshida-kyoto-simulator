@@ -4,7 +4,6 @@
 import * as T from 'three'
 import {mobile} from './platform.js'
 import {rng} from './space.js'
-import {sketches,tree} from './calculus.js'
 const {sin,cos,max,min,floor,abs,PI}=Math
 const cache=new WeakMap()
 function paperSurface(c,kind){
@@ -154,65 +153,6 @@ export function volumes(c,f,x,y,z,width,rows,seed=133,step=.335,depth=.294){
  g.dispose()
 }
 
-// The professor's chalk sketches. The plots use the same examples as the
-// lesson cards. A hollow point marks the removable hole in lecture 2.
-function chalk(g,i){
- const [formula,answer]=sketches[i]
- g.save()
- g.lineWidth=3;g.lineCap='round';g.lineJoin='round'
- function line(x,y,x1,y1,color='#adc9bca1',width=3){
-  g.beginPath();g.moveTo(x,y);g.lineTo(x1,y1)
-  g.strokeStyle=color;g.lineWidth=width;g.stroke()
- }
- const pale='#fffbe6',gold='#fde999',red='#ff9980'
- g.font='bold 32px "Yu Mincho",serif';g.fillStyle=gold
- g.fillText('微分積分学  Ⅰ',57,83)
- g.font='italic 91px Georgia';g.fillStyle='#b1dacc'
- g.fillText('0'+(i+1),83,210)
- line(299,37,302,292)
- g.fillStyle=pale;g.font='bold 39px "Yu Mincho",serif'
- g.fillText(tree[i][0],368,69)
- line(367,90,979,86,'#fdf3c38e',3)
- g.font='italic 53px Georgia, "Cambria Math",serif';g.fillStyle=pale
- g.fillText(formula,363,167,647)
- g.fillStyle=gold;g.fillText(answer,363,256,647)
- const [x0,x1,y0,y1,f,point]=[
-  [-.5,6,-.65,2.6,x=>Math.sqrt(x-2),[2,0]],
-  [-1.2,4,-1.1,6.7,x=>x+2,[2,4]],
-  [-2,1,-1,8,x=>(2*x+1)**2,[0,1]],
-  [-.75,4.75,-1,6,x=>(x-2)**2,[2,0]],
-  [-1.7,1.7,-4.5,4.5,x=>x*x*x,[0,0]],
-  [-1.5,3,-4.9,9.3,x=>x*x,[2,4]],
-  [-.6,4.1,-1,8.1,x=>2*x,[3,6]],
-  [-.75,4.1,-.76,5.2,x=>1+x,[2.25,3.25]]
- ][i]
- const X=x=>1073+(x-x0)*456/(x1-x0),Y=y=>281-(y-y0)*244/(y1-y0)
- line(1057,Y(0),1552,Y(0),'#d2e2cc')
- line(X(0),31,X(0),298,'#d2e2cc')
- g.fillStyle=pale;g.font='italic 30px Georgia';g.fillText(i===7?'t':'x',1546,Y(0)-9)
- g.beginPath();g.rect(1062,22,480,268);g.clip()
- if(i>=6){
-  for(let u=i===6?1:0;u<point[0];u+=.084)line(X(u),Y(0),X(u)+1,Y(f(u)),'#f4db764e',4)
-  if(i===6)line(X(1),Y(0),X(1),Y(2),red,4)
- }
- if(i===5||i===2)line(X(x0),Y(4*x0+(i===5?-4:1)),X(x1),Y(4*x1+(i===5?-4:1)),red,4)
- if(i===4)line(X(-.71),Y(0),X(.71),Y(0),red,4)
- g.beginPath()
- for(let j=0;j<=318;j++){
-  const start=i===0?2:x0,u=start+(x1-start)*j/318
-  g.lineTo(X(u),Y(f(u)))
- }
- g.lineWidth=5;g.strokeStyle=gold;g.stroke()
- const px=X(point[0]),py=Y(point[1])
- if(point[1]!==0){g.setLineDash([5,7]);line(px,Y(0),px,py,red);g.setLineDash([])}
- g.beginPath();g.arc(px,py,7,0,2*PI)
- g.fillStyle=i===1?'#21423f':red;g.fill()
- g.strokeStyle=red;g.lineWidth=3;g.stroke()
- g.restore()
-}
-
-// The lecture theatre hosts two different classes. This thin board is
-// shown only during the semester, retaining the architecture tour in free play.
 export function analysisBoard(c,H){
  if(typeof document==='undefined')return
  const el=document.createElement('canvas')
@@ -225,38 +165,22 @@ export function analysisBoard(c,H){
   g.fillStyle='rgba(207,239,215,'+r()*.107+')'
   g.fillRect(r()*1600,r()*328,2+r()*13,.63+r()*1.4)
  }
- if(i>=0){chalk(g,i);return}
- g.fillStyle='#f6f4d7';g.font='bold 42px "Yu Mincho",serif'
- g.fillText('微分積分学　Ⅰ',62,75)
- g.fillStyle='#e9dc8f';g.font='italic 46px Georgia'
- g.fillText('f (x)  =  x²  +  3 x',71,165)
- g.fillText("f ′ (x)  =  2 x  +  3",71,246)
- g.strokeStyle='#f9edcdaa';g.lineWidth=3.5
- g.beginPath();g.moveTo(62,94);g.lineTo(439,91);g.stroke()
- g.beginPath();g.moveTo(518,38);g.lineTo(522,292);g.stroke()
- g.fillStyle='#fff9e1';g.font='italic 48px Georgia'
- g.fillText('lim',609,148)
- g.font='italic 30px Georgia';g.fillText('h → 0',608,183)
- g.font='italic 45px Georgia';g.fillText('f (x + h)  −  f (x)',749,126)
- g.fillText('h',883,203)
- g.beginPath();g.moveTo(724,148);g.lineTo(1091,146);g.stroke()
- g.fillStyle='#f29d81';g.font='italic 38px Georgia';g.fillText('=  ?',879,265)
- g.strokeStyle='#d4e4da';g.beginPath();g.moveTo(1194,227);g.lineTo(1548,227);g.moveTo(1381,46);g.lineTo(1381,295);g.stroke()
- g.strokeStyle='#e3d685';g.beginPath()
- for(let x=-155;x<85;x++)g.lineTo(1381+x,227-(x*x*.013+x*1.01))
- g.stroke()
- g.strokeStyle='#f8937e';g.beginPath();g.moveTo(1301,308);g.lineTo(1529,74);g.stroke()
+ g.fillStyle='#fbf8de';g.font='bold 49px serif'
+ g.fillText('新入生ゼミ  ／  01',62,85)
+ g.font='37px serif';g.fillText('迷った場所を、地図にしよう。',62,184)
+ g.fillStyle='#fce29d';g.fillText('雨の日の入口はどこ？',62,256)
+ for(const [i,h] of [73,255].entries()){
+  g.strokeStyle=['#ffb68b','#a6ded1'][i];g.lineWidth=5
+  g.beginPath();g.moveTo(800,164);g.lineTo(960,h);g.lineTo(1250,h);g.lineTo(1420,164);g.stroke()
+  for(const [x,y] of [[800,164],[960,h],[1250,h],[1420,164]]){g.beginPath();g.arc(x,y,12,0,7);g.fill()}
+  g.fillText(['体育館','渡り廊下'][i],1032,h-18)
  }
- draw(-1)
+ g.fillText('正門',1458,175)
+ }
+ draw()
  const map=c.keep(new T.CanvasTexture(el));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const m=c.keep(new T.MeshBasicMaterial({map}))
  const o=new T.Mesh(new T.PlaneGeometry(9.933,2.058),m)
- let unit=-1
- o.topic=i=>{
-  const next=sketches[i]?i:-1
-  if(next===unit)return
-  unit=next;draw(unit);map.needsUpdate=true
- }
  o.position.set(...H.v(0,2.682,-34.84));o.rotation.y=H.a
  o.visible=false;o.userData.noShadow=true
  c.group.add(o);c.mathBoard=o
