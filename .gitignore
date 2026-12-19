@@ -13,3 +13,5 @@ Thumbs.db
 
 /qa/*.blend
 /qa/*.blend1
+__pycache__/
+*.pyc

@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.cjs play",
     "build:pages": "node build.cjs play && node build.cjs webmobile && node pages.cjs",
+    "test:year": "node qa/year.mjs && node qa/yearJoints.mjs",
     "test:week": "node qa/electiveWeek.mjs && node qa/electiveStudy.mjs && node qa/electivePeople.mjs",
     "test:mobile": "node build.cjs touchqa && node qa/mobile.cjs",
     "test": "node build.cjs qa && node qa/v4/check.cjs"

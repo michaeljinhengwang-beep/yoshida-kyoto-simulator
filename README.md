@@ -2,15 +2,27 @@
 
 **[打开网页直接游玩](https://michaeljinhengwang-beep.github.io/yoshida-kyoto-simulator/)**　·　[旧版本存档 · 第四版离线包](https://github.com/michaeljinhengwang-beep/yoshida-kyoto-simulator/releases/download/v4.0.0/Yoshida-Kyoto-IV.html)
 
-在支持 WebGL 2 和 gzip 流解压的浏览器中打开。手机首次约需载入 54 MB，桌面约 93 MB。网页和离线文件的进度分开保存在本机浏览器。
+在支持 WebGL 2 和 gzip 流解压的浏览器中打开。手机首次约需载入 52 MB，桌面约 91 MB。网页和离线文件的进度分开保存在本机浏览器。
 
 ![入学日，钟楼东翼的锁门与白石澪](docs/electives.jpg)
 
+## 从四月走到下一年春天
+
+- 第一次玩，选「开始第一周」。已完成四月的玩家可以在本周记录选择「带着第一周的记忆去五月」。
+- 想直接试玩新内容，在标题选「五月至来春」。可沿用第一周的角色、路标照片、地图发布范围、学业和朋友记录，也可自定开局。两个阶段分开存档。
+- 按 **E** 互动，**P** 打开手机。想自己走可以收起手机，想赶进度用「今天」直达现场。点「空一节」可回到校园各处，点「消息」能约朋友或先取消约定。朋友有自己的安排。聊天使用本地规则，消息与进度保存在本机。
+- 想找同学时，在消息里发「你在哪儿？」。对方在校园里时会告诉你地点，点回复下方的地点即可过去。五月八日午休可以先问大野陆，去球场听他跟千春说借钥匙的事。路上随时可以离开。
+- 五月之后按关键日期推进，保留场景之间的漫步和课间安排。先试午休演奏、卧推和课堂展示。八月的四个空档可以跨社团尝试，在河边和澪走走，秋天还能换一次负责的项目。
+- 十一月祭前决定经费、协调人手。选择研究、体育、影像声音或经营，亲自负责其中一项。有人撤回授权时，活动版不会保留那张照片、座位和采访。钟响以后可以留下听音乐、看球、逛摊或去空教室。
+- 冬季考核、节分和毕业交接之后，重回东翼的门前。学年总结中可以保存钟楼合影。「手记」提供选择节点的回溯，确认后覆盖当前学年进度。四月第一周原档会保留。
+
 ## 人物图鉴
 
-标题页选「人物图鉴」，拖动查看正面和背面，切换近景与全身。白石澪的头部由 Blender 曲面网格构成，眨眼与口型跟随脸部表面。另三位人物和两套玩家穿搭沿用原有 Rocketbox 人体与动画，绑定新发饰、护具、眼镜、背包和随身物品。自由漫步单独保留原来的装扮。
+标题页选「人物图鉴」。拖动旋转，切换近景、全身、行走、跑步和笑脸。白石澪、其他七位故事人物和两位可操控的新生都有自己的脸型、眼睛、发型和穿搭。在「吉田日常」和「课余时光」可以查看十六位常驻同学和店员。部分人物可以预览训练球衣。遇见他们后，「手记」里可以回看交谈。另有十六套路人模型供校园人流、站台和街区复用。校园角色共用一套兼容的动作骨架，场景会切换训练服、背包和围裙。按住 **Q** 可以转到玩家正面。
 
-![白石澪在钟楼后门与新生会面](docs/mio.jpg)
+![次年四月的学年合影](docs/class.jpg)
+
+![与白石澪在夏天的鸭川河边散步](docs/river.jpg)
 
 ## 自由选修 · 第一周
 
@@ -41,7 +53,7 @@ npm ci
 npm run build
 ```
 
-双击生成的 **`dist/京都大学模拟器.html`**，用支持 WebGL 2 的 Edge 或 Chrome 打开。约 136 MB 的单文件内含游戏资源，可离线运行。仓库根目录的 `index.html` 是构建模板。
+双击生成的 **`dist/京都大学模拟器.html`**，用支持 WebGL 2 的 Edge 或 Chrome 打开。约 128 MB 的单文件内含游戏资源，可离线运行。仓库根目录的 `index.html` 是构建模板。
 
 游戏渲染上限为 1920 × 1080。按 Esc 可调画面档位、帧率和术式音效。角色、旅印、余额和纪念品保存在当前浏览器本地。移动游戏文件或换浏览器可能读不到旧进度。
 
@@ -85,21 +97,14 @@ npm run build
 - `npm test` 生成调试版，用本机 Edge 离线测试三名角色的九种攻击、移动 NPC、重复命中、领域隔离与十处商铺店员关联。设置环境变量 `BROWSER_CHANNEL=chrome` 可改用已安装的 Chrome。
 
 - `npm run test:week` 测试日程、课程与社交规则。用 `node build.cjs qa` 和 `node qa/elective.cjs` 跑完整桌面流程，触屏版用 `node build.cjs touchqa` 和 `node qa/elective.cjs mobile`。运行 `node qa/electiveCampusRoutes.cjs` 复验校园落点与步行路线。
+- `npm run test:year` 检查项目结果、署名和同意范围、往返存档、邀约与失约、骨骼、网格与音频。先按上一步构建测试版，再运行 `node qa/yearPlay.cjs`，触控版追加 `mobile`。环境变量 `PROJECT` 可设为 `research`、`film`、`sport`、`shop`。步行、卧推、慢骑与演出分别用 `node qa/yearRoutes.cjs`、`node qa/yearSport.cjs` 和 `node qa/yearScenes.cjs` 复验。
+- `node qa/yearIntervals.cjs` 复验问路、偶遇与后续消息，`node qa/yearFaces.cjs` 检查常驻角色的站位和记录。两者都支持加 `mobile` 参数。
+- `src/yearScript.js` 编排关键日期、`yearRecord.js` 记录分支与个人记忆、`yearLabs.js` 处理课堂与社团互动、`yearWorld.js` 把这些选择放回三维场景。
 - `src/elective.js` 接入校园和手机。课程、社交、校园场景和时间推进分别在 `electiveStudy.js`、`electivePeople.js`、`electiveCampus.js` 和 `electiveWeek.js`。
 
 ## Blender 工程
 
-网页直接读取预先导出的网格。编辑模型时可用 Blender 4.5 在项目根目录依次执行以下命令。四个生成脚本分别写入 qa 目录的可编辑工程和 src 的数据。最后两步将游戏内的白石澪以问候姿势组合成分件模型，保留关节原点。嘴部动画与眼睛着色器在游戏内执行。
-
-```sh
-blender -b --factory-startup --python art/mioSculpt.py
-blender -b --factory-startup --python art/mioKit.py
-blender -b --factory-startup --python art/electiveCostume.py
-blender -b --factory-startup --python art/studentKit.py
-npm run build
-node art/mioFigure.mjs
-blender -b --factory-startup --python art/mioFigure.py
-```
+网页直接使用仓库内已经导出的网格，普通游玩与网页构建都不需要安装 Blender。重新制作人物和场景时，参考 [吉田人物与场景制作说明](art/yoshida/README.md)。白石澪的独立工程保留在 `art/mioSculpt.py`、`art/mioKit.py`、`art/mioFigure.mjs` 和 `art/mioFigure.py`。
 
 ## 来源与许可
 

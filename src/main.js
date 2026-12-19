@@ -1,4 +1,3 @@
-import {dressPlayer} from './studentKit.js'
 import {mobile} from './platform.js'
 import {touchControls} from './touch.js'
 import {scanLoader} from './scanLoader.js'
@@ -28,6 +27,8 @@ import {quality} from './quality.js'
 import {visibility} from './visibility.js'
 import campus from './campus.js'
 import {elective} from './elective.js'
+import {stockProps} from './yearProps.js'
+import {onBank,extendRiver} from './yearRiver.js'
 let term=null
 import {libAt} from './upperLibrary.js'
 import kiyo from './kiyo.js'
@@ -48,6 +49,7 @@ const eye=new T.Vector3(),headroom=()=>profile===10?1.975:profile>=11?1.84:profi
 const pacing=pacer()
 let practice=null
 let trail=null,forced=false,armLength=Infinity,closeUp=false
+let encounter=0,shoulderSide=1,partner=''
 let world,c,idx=0,spawn,player,cast=[],clock=558,time=0,last=0,mode='',ride=null,transit=null,over=false,nearest=null,goal=null
 let yaw=0,pitch=0,heading=0,zoom=3.7,first=false,ground=0,vy=0,air=false,vx=0,vz=0,elevation=0,boom=3.7,profile=0,hold=0
 let lastInput=performance.now(),busy=true,limit=mobile?30:0,dirty=true,shadowTick=-1,notify=0,stamp=new Set(),arrived=null,manual=null
@@ -145,9 +147,7 @@ function stopMarker(){
  c.block(x0,z,.32,.32)
  }
 }
-let dressedPlayer,undress
 function clear(){
- undress?.();dressedPlayer=undress=null
  selection?.release();selection=null
  practice?.dispose();practice=null;unloadCourt()
  clearProbe?.();clearDaylight?.();clearProbe=clearDaylight=null;reflect=false
@@ -172,20 +172,22 @@ function go(x,z,a,p=0,level){
  }
  if(!valid(x,z))outer:for(let r=.22;r<5;r+=.22)for(let j=0;j<24;j++){const X=x+r*cos(j*PI/12),Z=z+r*sin(j*PI/12);if(valid(X,Z)){x=X;z=Z;break outer}}
  elevation=ground=world.height(x,z,level);P.set(x,ground,z)
+ if(idx===0&&!combat?.inDomain&&!combat?.cinematic)c.group.visible=!onBank(x)
  yaw=heading=a;pitch=p;boom=zoom=idx===2?3.95:4.58;air=false;vx=vz=vy=0
- armLength=Infinity;closeUp=false;shadowTick=-1;dirty=true;nearest=null;manual=null
+ armLength=Infinity;encounter=0;partner='';closeUp=false;shadowTick=-1;dirty=true;nearest=null;manual=null
 }
 function visit(i=0,view=0){
  close();arrived=null;idle();hud.hidden=false
  if(!c||i!==idx||ride||view===0&&crowd?.down){
   clear();idx=i;ride=transit=null;c=space(()=>clock);world=chapters[i](c);stopMarker()
+  if(i===0)extendRiver(world,()=>!!(term?.active&&term.state?.year))
   for(let a of c.persons)c.contact(a.x,a.y,a.z,.91,.64)
   c.finish();basin(c,i);scene.add(c.group);physics=collisions(c)
   player=person(profile,0,0,0,0)
-  for(let [i,a] of c.persons.entries())person(a.variant>2?a.variant:1+(i+2)%8,a.x,a.y,a.z,a.yaw,a.seated)
+  for(let [i,a] of c.persons.entries())person(20+(i*7+(a.variant||0))%16,a.x,a.y,a.z,a.yaw,a.seated)
   if(idx===0)walkers(c,world,person,P)
   crowd=presence(c,world,physics,cast,toast)
-  spawn.costumes.refresh();selection=visibility(c,idx)
+  selection=visibility(c,idx)
   clearDaylight=daylight(c,idx);for(const a of cast)clearDaylight.actor?.(a.root);reflect=true;attachCombat();light()
  }
  const v=view<0?world.transit:world.views[view]?.slice(1)??world.spawn
@@ -209,7 +211,7 @@ function surfaceOK(x,z,ref=ground){
 function canGo(x,z,from){
  if(combat?.inDomain)return hypot(x-combat.origin.x,z-combat.origin.z)<9.3
  const [a,b,d,e]=world.bounds
- if(x<a||z<b||x>d||z>e)return false
+ if((x<a||z<b||x>d||z>e)&&!(idx===0&&onBank(x)&&onBank(P.x)&&term?.active&&term.state.year))return false
  const g=world.height(x,z,flight?P.y:from),feet=flight?P.y:air?max(P.y,g):g
  if(!flight&&(!surfaceOK(x,z,g)||abs(g-from)>=.49))return false
  if(flight&&feet<g-.09)return false
@@ -304,13 +306,27 @@ function move(dt){
  contact.position.set(P.x,ground+.027,P.z);contact.visible=!first&&!flight&&!(combat?.inDomain&&profile===10)
  const face=key('KeyQ'),a=face?heading+PI:yaw
  dir.set(sin(a),0,-cos(a))
- let want=first&&!face?0:face?2.33:zoom*max(.43,cos(pitch))
+ // Ease to a two-shot when the player would obscure a classmate's face.
+ // Keep the side fixed for one approach, and leave manual zoom and aim alone.
+ const other=!first&&!face&&!air&&!len&&profile<2&&!practice&&!term?.cameraOpen&&term?.nearby
+ let goal=0
+ if(other&&/^(ya-regular:|ya-face:|ew-who-)/.test(other.id)){
+  const dx=other.x-P.x,dz=other.z-P.z,forward=dir.x*dx+dir.z*dz,side=-dir.z*dx+dir.x*dz
+  if(forward>.27&&Math.abs(side)<.94){
+   if(partner!==other.id){shoulderSide=side<-.07?-1:1;partner=other.id}
+   goal=(1-T.MathUtils.smoothstep(Math.abs(side),.21,.94))*(1-T.MathUtils.smoothstep(Math.abs(pitch),.31,.61))
+  }
+ }
+ encounter=damp(encounter,goal,goal?6.8:9.8,dt)
+ if(encounter<.003&&!goal){encounter=0;partner=''}
+ const framing=first||face||combat?0:encounter
+ let want=first&&!face?0:face?2.33:(zoom-max(0,zoom-2.315)*framing)*max(.43,cos(pitch))
  boom=want<boom||face?want:damp(boom,want,13,dt)
  const head=headroom()-.141,dy=face?1.42:boom<.56?head:1.46+.077*boom
  camera.position.set(P.x-dir.x*boom,elevation+dy-min(.82,Math.tan(pitch))*.78*boom,P.z-dir.z*boom)
  // Look over the shoulder towards the normal engagement distance.
  // Apply the offset before the wall sweep so that it cannot push the lens through a wall.
- const shoulder=combat&&!combat.inDomain&&!first&&!face?min(1.13,boom*.254)*(mobile?min(1,camera.aspect):1):0
+ const shoulder=combat&&!combat.inDomain&&!first&&!face?min(1.13,boom*.254)*(mobile?min(1,camera.aspect):1):framing*shoulderSide*min(1.654,boom*.71)
  camera.position.x-=dir.z*shoulder;camera.position.z+=dir.x*shoulder
  eye.set(P.x,elevation+head,P.z)
  const blocked=!combat?.inDomain&&physics.cameraEnd(camera.position,eye)
@@ -327,7 +343,7 @@ function move(dt){
  player.root.visible=boom>.58&&!closeUp
  if(!player.root.visible)camera.position.copy(eye)
  if(term?.cameraOpen){player.root.visible=false;contact.visible=false}
- const drift=player.root.visible&&shoulder?Math.atan2((camera.position.z-P.z)*dir.x-(camera.position.x-P.x)*dir.z,7.5+boom):0
+ const drift=player.root.visible&&shoulder?Math.atan2((camera.position.z-P.z)*dir.x-(camera.position.x-P.x)*dir.z,(combat?7.5:.6)+boom):0
  camera.rotation.set(face?-.15:pitch,-a+drift,0,'YXZ')
  if(flight||air||combat?.active||len||key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))idle()
 }
@@ -340,10 +356,6 @@ function paintWorld(){
  if(selection&&c.group.visible)selection.restore()
 }
 function draw(dt){
- const wearing=term?.active&&profile<2?player:null
- if(dressedPlayer!==wearing){
-  undress?.();dressedPlayer=wearing;undress=wearing?dressPlayer(profile,wearing):null
- }
  time+=dt
  if(term?.active&&!ride)clock=term.time
  else{clock+=dt*.28;if(clock>=1079)clock=480}
@@ -368,12 +380,11 @@ function draw(dt){
   }else{a.owed=0;a.began=false}
  }
  if(idx===0&&!ride&&!combat?.inDomain&&!combat?.cinematic&&term?.active){
-  season(scene,sun,ambient,term.state.d,term.state.p,false,term.state.rain,clock)
+  season(scene,sun,ambient,term.state.year?.day??term.state.d,term.state.p,false,term.state.rain,clock,term.state.year?.month)
  }
- if(c.mathBoard)c.mathBoard.visible=!!term?.active
+ if(c.mathBoard)c.mathBoard.visible=!!term?.active&&!term.state.year
  term?.roam(dt,P,idx===0&&!ride&&!practice&&!combat?.inDomain&&!combat?.cinematic)
- spawn.costumes.adjust(cast,player,preset.active.people,camera)
- if(!combat?.inDomain&&!combat?.cinematic)for(const fn of c.anim)fn(time,dt,camera)
+ if(c.group.visible&&!combat?.inDomain&&!combat?.cinematic)for(const fn of c.anim)fn(time,dt,camera)
  if(sun.visible&&!combat?.cinematic&&!(combat?.inDomain&&profile<=11)){
   followLight(sun,ride?null:P)
   renderer.shadowMap.needsUpdate=true;shadowTick=time
@@ -409,15 +420,15 @@ function hudUpdate(){
  const d=s=>hypot(s.x-P.x,s.z-P.z)
  const room=world.stacks?.where(P.x,P.z,ground)
  if(idx===0){
-  text('#where',room?'附属图书馆 · '+room.n+'F':names[0])
-  text('#region',room?'吉田　 /　 MAIN LIBRARY':codes[0])
+  text('#where',onBank(P.x)?'鸭川 · 河畔':room?'附属图书馆 · '+room.n+'F':names[0])
+  text('#region',onBank(P.x)?'夏　 /　 KAMO RIVER':room?'吉田　 /　 MAIN LIBRARY':codes[0])
  }
  nearest=null
  for(const s of c.spots)if(!flight&&d(s)<s.radius&&abs(s.y-1.5-ground)<2.2&&(!nearest||d(s)<d(nearest)))nearest=s
  if(!flight&&idx===0&&term?.nearby)nearest=term.nearby
  const calendar=term?.active&&idx===0&&!manual
  const id=manual||(calendar?term.goal():tasks[idx].find(id=>!stamp.has(id)))
- goal=c.spots.find(s=>s.id===id)
+ goal=calendar&&term.destination?.()||c.spots.find(s=>s.id===id)
  $('#stroll').hidden=idx!==2||!trail&&!((P.x-464)**2+(P.z-28)**2<52**2);text('#stroll',trail?(mobile?'停步':'R　停步'):(mobile?'参道漫步':'R　沿千本鸟居漫步'))
  use.hidden=!nearest
  if(nearest)use.innerHTML=nearest.vendor?.dead?'暂停营业　·　'+nearest.title:'<kbd>E</kbd>'+nearest.action+'　'+nearest.title
@@ -426,7 +437,7 @@ function hudUpdate(){
  $('#arrow').hidden=calendar&&!goal
  $('#arrow').style.transform='rotate('+(goal?atan2(goal.x-P.x,P.z-goal.z)-yaw:0)+'rad)'
  text('#arrow',goal?'↑':'✓')
- mapDraw($('#mini'),c,world,P,yaw,stamp,goal,true)
+ if(idx!==0||!onBank(P.x))mapDraw($('#mini'),c,world,P,yaw,stamp,goal,true)
 }
 
 
@@ -623,9 +634,9 @@ let prelinked=false
 function select(v,quiet=false){
    if(flight&&launch)go(...launch)
    combat?.dispose();combat=null
-   profile=v;if(!quiet)save();cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
+   profile=v;if(!quiet){term?.changeLook(v);save()}cast.splice(cast.indexOf(player),1);scene.remove(player.root);player.dispose()
    if(physics.hit(P.x,P.y,P.z,headroom()))go(P.x,P.z,yaw,pitch,ground)
-   player=person(profile,P.x,P.y,P.z,heading);spawn.costumes.refresh();attachCombat();close();first=false
+   player=person(profile,P.x,P.y,P.z,heading);attachCombat();close();first=false
    if(!quiet)toast(mobile?(v>=10?'点按术式施放，右侧滑动瞄准':'左侧移动，右侧滑动转向'):v>=10?'G 展开领域　·　J / K / L 直接施放':'按住 Q 从正面查看角色',1700)
  }
 function switcher(){
@@ -658,7 +669,7 @@ function pause(){
  if(combat?.cinematic)button(r,'跳过演出',()=>{combat.press('Space',yaw);close()})
  if(combat?.inDomain)button(r,'解除领域',()=>{combat.press('G',yaw);close()})
  if(!ride&&!combat?.inDomain&&!combat?.cinematic){
-  button(r,term?.active?'P　手机日程':'自由选修 · 第一周',()=>{close();term.open()})
+  button(r,term?.active?'P　手机日程':'自由选修 · 第一学年',()=>{close();term.open()})
   if(flight&&mobile)button(r,'返回起飞点',()=>{close();press('KeyZ')})
   if(mobile){button(r,'步行地图',atlas);button(r,'乘车',()=>board());button(r,'切换角色',switcher);button(r,'旅印',journal);button(r,'行囊',bag)}else{
   button(r,'M　步行地图',atlas);button(r,'B　乘车',board);button(r,'C　切换角色',switcher);button(r,'旅印',journal);button(r,'I　行囊',bag)
@@ -694,7 +705,7 @@ function depart(line){
  transit=rideScene(c,ride);c.finish();scene.add(c.group)
  person(profile,...transit.seat,true)
  person(4,...transit.driver,true)
- transit.passengers.forEach((p,i)=>person(i+2,...p,true))
+ transit.passengers.forEach((p,i)=>person(i+20,...p,true))
  light();$('#foot').hidden=true;$('#journey').hidden=false
  text('#journey h2',line.code+'　'+stops[line.from]+'　→　'+stops[line.to])
  text('#journey span',line.detail)
@@ -784,7 +795,7 @@ $('#moves').onclick=e=>{const b=e.target.closest('[data-move]');if(b){b.blur();p
 $('#mini').onclick=()=>press('KeyM');use.onclick=()=>press('KeyE');overlay.onclick=e=>{if(e.target===overlay)dismiss()}
 async function init(){
  text('#status','读取人物和本地材质')
- const [fn]=await Promise.all([makeStudent(),prepareSky(),scanLoader(renderer,preset.active.mips?2:0),texturesReady(t=>$('#bar i').style.width=(10+78*t)+'%',renderer,preset)])
+ const [fn]=await Promise.all([makeStudent(),stockProps(),prepareSky(),scanLoader(renderer,preset.active.mips?2:0),texturesReady(t=>$('#bar i').style.width=(10+78*t)+'%',renderer,preset)])
  spawn=fn;text('#status','进入吉田校区');$('#bar i').style.width='96%'
  visit(0)
  draw(.016)
@@ -822,13 +833,13 @@ async function init(){
   cycleBlock:(x,z)=>c.solid(x,z,.369)||physics.hit(x,.06,z,1.91,.323,.201),
   followSpace:(a,b)=>physics.rayDist(a,b,.186),
   filmFrame(cam,dt,night,render,movie,wet){
-   season(scene,sun,ambient,movie.d??0,movie.p??0,night,wet)
+   season(scene,sun,ambient,movie.d??0,movie.p??0,night,wet,movie.time,movie.month)
    if(c.mathBoard)c.mathBoard.visible=false
    time+=dt;player.root.visible=false;contact.visible=false
    for(const a of cast){
     if(a===player||a.dead){a.root.visible=false;continue}
     a.root.visible=a.root.position.distanceToSquared(cam.position)<900
-    if(a.root.visible)a.update(dt,{time,seated:a.seated,speed:a.walk?.(time,dt)??0})
+    if(a.root.visible){a.distance?.(a.root.position.distanceToSquared(cam.position),1,false);a.update(dt,{time,seated:a.seated,speed:a.walk?.(time,dt)??0})}
    }
    for(const fn of c.anim)fn(time,dt,cam)
    if(sun.visible){followLight(sun,cam.position);renderer.shadowMap.needsUpdate=true}
@@ -839,7 +850,7 @@ async function init(){
   }
  })
  term.front()
- if(DEBUG)window.qa={term,costumes:spawn.costumes,secondaryStats,monitor,optics,displayChange,compose,scanInfo,preset,setGraphics,renderer,scene,sun,pacing,skyStats,visit,snap(x,y,z,yaw,pitch){busy=true;camera.position.set(x,y,z);camera.rotation.set(pitch,-yaw,0,'YXZ');player.root.visible=false;contact.visible=false;for(const f of c.anim)f(time,0,camera);sun.target.position.set(x,y,z);sun.position.set(x+50,y+76,z+47);renderer.shadowMap.needsUpdate=true;sky.position.copy(camera.position);paintWorld()},paintWorld,cull(yes){culling=yes;if(!yes)selection?.release()},resume(){busy=false;dirty=true;idle()},stats(){return {...renderer.info.memory,heap:performance.memory?.usedJSHeapSize}},go,pause,atlas,depart,board,connections,press,draw,keys,setyaw(a){yaw=a},get(){return {selection,idx,world,c,crowd,P,air,yaw,camera,player,trail,cast,move,profile,physics,flight,combat,wallet,inventory,practice,frameNumber,render:renderer.info.render,ground,mode,ride,transit,nearest,stamp}}}
+ if(DEBUG)window.qa={term,secondaryStats,monitor,optics,displayChange,compose,scanInfo,preset,setGraphics,renderer,scene,sun,pacing,skyStats,visit,snap(x,y,z,yaw,pitch){busy=true;camera.position.set(x,y,z);camera.rotation.set(pitch,-yaw,0,'YXZ');player.root.visible=false;contact.visible=false;for(const f of c.anim)f(time,0,camera);sun.target.position.set(x,y,z);sun.position.set(x+50,y+76,z+47);renderer.shadowMap.needsUpdate=true;sky.position.copy(camera.position);paintWorld()},paintWorld,cull(yes){culling=yes;if(!yes)selection?.release()},resume(){busy=false;dirty=true;idle()},stats(){return {...renderer.info.memory,heap:performance.memory?.usedJSHeapSize}},go,pause,atlas,depart,board,connections,press,draw,keys,setyaw(a){yaw=a},get(){return {selection,idx,world,c,crowd,P,air,yaw,camera,player,trail,cast,move,profile,physics,flight,combat,wallet,inventory,practice,frameNumber,render:renderer.info.render,ground,mode,ride,transit,nearest,stamp}}}
  last=performance.now();idle();requestAnimationFrame(loop)
 }
 init().catch(e=>{console.error(e);if(mobile)mobileError('启动未完成，请关闭其他页面后重新加载');else fail(e.message)})

@@ -13,7 +13,7 @@ Microsoft Rocketbox，© 2020 Microsoft，MIT
 https://github.com/microsoft/Microsoft-Rocketbox
 glTF 转换来自 Bassem Chagra 的 rocketbox-threejs v0.1.3，MIT
 https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.1.3
-选用模型经过网格、材质、骨骼、动作重定向和服装调整。人物、动作、简化网格和纹理数据包含在 src/studentData.js、src/studentMotion.js、src/crowdIndices.js 和 src/materialBank.js 中。
+沿用其骨架名称、关节绑定姿势和基础动作。数据见 src/studentData.js、src/studentMotion.js 和 src/figureSkeleton.js。自由漫步的术师保留原先的手部等网格。学年与校园人物的面部、头发、身体和服装由本项目的 Blender 脚本制作。
 
 地图与地形
 
@@ -92,8 +92,8 @@ https://www2.city.kyoto.lg.jp/kotsu/busdia25/m/45330004.shtm
 https://www2.city.kyoto.lg.jp/kotsu/webguide/ja/tika/travel_time.html
 Google Earth 和街景用于目视检查地势与布局，游戏没有打包其照片、地图影像或实景模型。
 
-《自由选修》第一周
-校园人物与课表均为游戏虚构。白石澪使用自制角色网格、表情与录音装备。四名同学和教师的头像为代码绘制。地图与教室内景经过游玩尺度简化。钟声及声音课音轨使用 Web Audio 合成。
+《自由选修》第一学年
+校园人物与课表均为游戏虚构。白石澪使用自制角色网格、表情与录音装备。新增七位故事人物、两名可操控新生、十六位常驻人物及十六套人群模型，Blender 工程生成工具在 art/yoshida。头像以游戏模型离线渲染。地图与教室内景经过游玩尺度简化。钟声、原创午休演奏、河畔环境声、球赛与声音课音轨使用 Web Audio 合成。
 京都大学附属图书馆楼层图与新生导览
 https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/map/floormap_kumainlib.pdf
 https://www.kulib.kyoto-u.ac.jp/mainlib/wp-content/uploads/img/service/freshman/mainlib_tour_slide.pdf

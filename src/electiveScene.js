@@ -1,6 +1,5 @@
 import {album} from './electiveAlbum.js'
-import {dressCast,models} from './electiveCostume.js'
-import {dressPlayer} from './studentKit.js'
+import {yearWorld} from './yearWorld.js'
 import {dining} from './camphora.js'
 import {shadowMaterial} from './space.js'
 import * as T from 'three'
@@ -34,15 +33,15 @@ export function street(host){
  const castIds=['mio','riku','aoi','kiryu']
  function actor(id){
   if(!actors[id]){
-   const a=actors[id]=id==='mio'?makeMio():host.student(models[id]??+id.slice(-1))
-   if(id.startsWith('new'))dressPlayer(+id.slice(-1),a)
-   else if(id!=='mio')dressCast(id,a)
+   const a=actors[id]=id==='mio'?makeMio():host.student(id)
+   a.root.name='吉田 · '+id
    const pad=new T.Mesh(new T.PlaneGeometry(1.165,.765),shadowMaterial())
    pad.rotation.x=-Math.PI*.5;pad.position.y=.026;a.root.add(pad)
    host.scene.add(a.root);a.root.visible=false
   }
   return actors[id]
  }
+ const annual=yearWorld(host,set,actor)
  function place(id,s){
   if(id==='mio'&&s.step<2)return [24.898,-75.207,2.61]
   if(id==='riku'&&s.step<2)return [19.798,-67.298,2.85]
@@ -66,6 +65,15 @@ export function street(host){
  }
  function update(s,dt,p){
   shown=true;elapsed+=dt
+  if(s.year){
+   const y=s.year
+   const day=['reunion','return','spring'].includes(y.at)?7:y.at==='absence'?1:3
+   const scope=y.facts.return||y.facts.consent?'area':s.scope
+   set.update({...s,step:y.follow?5:6,d:day,scope,flags:{...s.flags,helping:y.follow}},dt,p)
+   rain.visible=false
+   return annual.update(s,dt,p,actors)
+  }
+  annual.hide()
   set.update(s,dt,p)
   rain.visible=s.rain&&!set.sheltered?.(p)&&p.y<.55&&!(Math.abs(p.x+4)<13&&p.z<-57&&p.z>-94)
   if(rain.visible)rain.tick(p,elapsed)
@@ -87,7 +95,7 @@ export function street(host){
   return spots
  }
  function hide(){
-  if(shown){set.hide();shown=false}
+  if(shown){set.hide();annual.hide();shown=false}
   for(const a of Object.values(actors))a.root.visible=false
   rain.visible=false
  }
@@ -110,15 +118,18 @@ export function street(host){
   const quality=framing(v.x,v.y,v.z>0&&v.z<1,dist,id)
   return {quality,x:v.x,y:v.y}
  }
- return {set,hide,cover,update,grade,album:album(host,actor),
+ return {set,hide,cover,update,grade,annual,album:album(host,actor),
   block(x,y,z){
-   if(!shown||y>3)return false
+   if(!shown)return false
+   if(annual.solid(x,y,z))return true
+   if(y>3)return false
    if(set.solid(x,z,.33))return true
    return Object.values(actors).some(a=>{
-    const p=a.root.position
-    return a.root.visible&&Math.abs(y-p.y)<1.6&&(x-p.x)**2+(z-p.z)**2<.26
+    const p=a.root.position,h=host.position()
+    const d=(x-p.x)**2+(z-p.z)**2
+    return a.root.visible&&Math.abs(y-p.y)<1.6&&d<(a.passing?.064:.26)&&d<(h.x-p.x)**2+(h.z-p.z)**2
    })
   },
-  limit(eye,end){if(shown)set.limitCamera?.(eye,end)}
+  limit(eye,end){if(shown){set.limitCamera?.(eye,end);annual.limit(eye,end)}}
  }
 }

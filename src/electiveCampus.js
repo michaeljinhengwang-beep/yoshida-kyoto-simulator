@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {campusSet,hall,local,A} from './electiveCampusSet.js'
 import {shadowMaterial} from './space.js'
+import {prop} from './yearProps.js'
 import {dining} from './camphora.js'
 
 const {hypot,sin,cos,atan2,min,max,abs,PI}=Math
@@ -20,7 +21,7 @@ function sheltered(p){
    (abs(cx*cos(.019)-cz*sin(.019))<13.655&&cz*cos(.019)+cx*sin(.019)<11.974&&cz*cos(.019)+cx*sin(.019)>.23)
 }
 const points={
- cafe:dining(1.16,-3.421,1.59,-.123),
+ cafe:dining(1.16,-3.686,1.59,-.119),
  gym:gymPoint(),
  office:point(-3.18,-12.71,-2.385,-.136,.719),
  tree:[-.66,-26.962,-.159,.159,.064],
@@ -144,6 +145,25 @@ export function electiveCampus(host){
    a.root.add(pad);a.root.name='新生周 · '+id
    scene.add(a.root);cast.set(id,a);return a
  }
+ function gear(j,show,storm,dt){
+   const k=j||cast.get('junior')
+   if(!k)return
+   k.student.backpack(!show)
+   if(!show){if(k.case)k.case.visible=k.parasol.visible=false;return}
+   if(!k.case){
+    k.case=prop(k.root,'Cadenza',-.024,.373,.227)
+    k.case.rotation.z=.113
+    k.parasol=prop(k.root,'Parasol',.261,1.174,-.344)
+    k.open=1
+   }
+   k.case.visible=true
+   const [u,v]=local(k.root.position.x,k.root.position.z)
+   const covered=u>30.99&&u<34.96&&v> -15.22&&v<-.291||u<3.07&&v<1.054&&v> -32
+   k.open+=((storm&&!covered?1:.132)-k.open)*min(1,dt*9)
+   k.parasol.scale.set(k.open,1,k.open)
+   k.parasol.rotation.y=sin(elapsed*1.87)*.077
+   k.parasol.visible=storm
+ }
  const offset=(x,z,yaw=0,speed=0)=>({x,z,yaw,speed})
  function update(s,dt,P){
    const world=host.world()
@@ -181,11 +201,17 @@ export function electiveCampus(host){
    const released=s.step>=5,busy=s.d===7,group=s.scope==='group',known=s.scope==='public'
    const juniorAt=follow.step(P,dt,s.step===5&&s.flags.helping)
    if(s.step!==6)trialTime=0
-   if(s.step===5){
+   const guest=s.year?.at==='firstTour'||s.year?.at==='guide'
+   if(guest){
+     const j=place('junior',8,juniorAt||h(31.22,-15.52,3.61),{mode:'umbrella',grip:.263,carry:true})
+     gear(j,!!j,s.rain,dt)
+     set.handset(null,false)
+   }else gear(null,false,false,dt)
+   if(!guest&&s.step===5){
      const at=juniorAt??offset(junior.x,junior.z,-.618+sin(elapsed*1.62)*.796)
      const j=place('junior',8,at,juniorAt?null:{mode:'umbrella',grip:.209,posture:-.86})
      set.handset(j?.root,!!j&&!juniorAt)
-   }else if(s.step===6&&s.d===0&&!s.flags.helped){
+   }else if(!guest&&s.step===6&&s.d===0&&!s.flags.helped){
      trialTime+=dt
      const easy=s.flags.reshoot||s.flags.photoQuality===3
      const where=s.path==='court'?'court':'corridor'
@@ -195,12 +221,12 @@ export function electiveCampus(host){
      if(!easy&&progress>=pause){at.speed=0;at.yaw=sin(elapsed*2.19)*1.54}
      const j=place('junior',8,at,at.speed?null:{mode:'umbrella',grip:.213})
      set.handset(j?.root,!!j&&!at.speed)
-   }else if(busy){
+   }else if(busy&&(!s.year||s.year.at==='spring')){
      const knownPath=s.flags.helped||s.flags.photoQuality===3||s.flags.reshoot
      const j=place('junior',8,knownPath?h(27.58,-15.871,2.84):h(31,-15.724,-.57+.643*sin(elapsed*1.7)),{mode:'umbrella',grip:.2})
      set.handset(j?.root,!!j)
    }else set.handset(null,false)
-   const guide=place('guide',5,h(29.453,-18.133,PI),{mode:'umbrella',grip:.217})
+   const guide=place('guide',13,h(29.453,-18.133,PI),{mode:'umbrella',grip:.217})
    set.notebook(guide?.root)
    const route=s.rain?'rain':s.path==='court'?'court':'corridor'
    const pass=(id,variant,name,offset,speed)=>place(id,variant,paths[name](offset+elapsed*speed,speed))
@@ -209,15 +235,15 @@ export function electiveCampus(host){
        place('mate',3,h(24.104,-8.718,PI),{mode:'crouch',weight:.8+.144*sin(elapsed*2.9)})
        place('mate2',6,h(24.943,-7.766,-1.44))
      }
-     pass('walk1',4,released?route:'corridor',3.081,1.166)
-     pass('walk2',7,'entrance',15.731,1.042)
-     if(released&&!group)pass('walk3',2,route,12.161,1.052)
-     if(busy&&known)pass('walk4',6,route,21.71,1.148)
-     if(busy||released&&group)pass('walk5',3,'room',13.94,1.317)
+     pass('walk1',31,released?route:'corridor',3.081,1.166)
+     pass('walk2',24,'entrance',15.731,1.042)
+     if(released&&!group)pass('walk3',20,route,12.161,1.052)
+     if(busy&&known)pass('walk4',30,route,21.71,1.148)
+     if(busy||released&&group)pass('walk5',33,'room',13.94,1.317)
      if(s.time<1100||s.step<=3){
        const seats=[[-5.51,-30.047],[-4.29,-27.807],[1.22,-30.047],[-6.73,-25.567],[-5.51,-27.807],[0,-27.807]]
-       const n=busy?6:s.step>=2?4:2
-       for(let i=0;i<n;i++)sitting('seat'+i,[4,7,6,3,2,5][i],point(...seats[i],0,0,.719))
+       const n=s.year?.at==='bell'?0:busy?6:s.step>=2?4:2
+       for(let i=0;i<n;i++)sitting('seat'+i,[5,7,6,3,2,17][i],point(...seats[i],0,0,.719))
      }
    }
    // The table in the posted photo is identifiable by its existing trays.
@@ -229,7 +255,7 @@ export function electiveCampus(host){
      for(let i=0;i<n;i++){
        const [x,side]=seats[i]
        if(!rush&&x===6.317)continue
-       sitting('food'+i,[3,6,4,2,7,5][i],dining(x+side*.879,-2.008,-side*PI/2))
+       sitting('food'+i,[3,16,4,2,7,5][i],dining(x+side*.879,-2.008,-side*PI/2))
      }
    }
    // Keep the centre court unobstructed for drills. Other teams warm up
@@ -242,7 +268,7 @@ export function electiveCampus(host){
        for(let i=0;i<n;i++){
          const t=elapsed*.473+i*1.924,dir=i%2?1:-1
          const [x,y,z]=gym.world(dir*(11.8+i*.889),gym.level,sin(t)*6.634)
-         place('sports'+i,[7,4,6,5,2][i],{x,y,z,yaw:(cos(t)>0?PI:0)-gym.angle,speed:abs(cos(t)*3.138)})
+         place('sports'+i,[27,24,6,5,2][i],{x,y,z,yaw:(cos(t)>0?PI:0)-gym.angle,speed:abs(cos(t)*3.138)})
        }
      }
    }

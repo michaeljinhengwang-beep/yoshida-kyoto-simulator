@@ -44,6 +44,15 @@ async function pack(bakes,verbose=false){
 module.exports={
  name:'height-fields',
  setup(build){
+  // Everyday characters now carry their own Blender mesh. Preserve the one
+  // male mesh used to fit the existing guest hands, plus the motion clips.
+  build.onLoad({filter:/[\\/]studentData\.js$/},async ({path})=>{
+   if(path!==join(__dirname,'src','studentData.js'))return
+   const {actors,motion,credits}=await import(pathToFileURL(path).href)
+   assert(actors[1][0].startsWith('Male'))
+   return {contents:'export const actors='+JSON.stringify([null,actors[1]])+
+    ',motion='+JSON.stringify(motion)+',credits='+JSON.stringify(credits),loader:'js'}
+  })
   build.onLoad({filter:/[\\/]baked\.js$/},async ({path})=>{
    if(path!==join(__dirname,'src','baked.js'))return
    const baked=await import(pathToFileURL(path).href)

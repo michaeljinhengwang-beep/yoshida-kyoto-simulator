@@ -154,7 +154,7 @@ export function playBall(x,op,arg){
  const conceded=x.round===1||x.round===3||!made&&!x.pass
  if(made)x.points[0]+=2
  if(conceded)x.points[1]+=2
- x.trace.push({shot:x.round,id,pass:x.pass,made,third:x.third})
+ x.trace.push({shot:x.round,id,from:x.pass?team(x,x.from):0,pass:x.pass,made,third:x.third})
  for(let i=0;i<4;i++){
   const loss=i===outside(x)?-13:(i===id?15:7)+Math.round(cost[i]*x.pass)
   x.energy[i]=cap(x.energy[i]-loss,0,100)

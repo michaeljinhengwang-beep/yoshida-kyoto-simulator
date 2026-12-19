@@ -8,15 +8,23 @@ const {chromium}=require('playwright-core'),{pathToFileURL}=require('node:url'),
  p.on('pageerror',e=>{errors.push(e.message);console.log(String(e.stack).slice(0,390))})
  if(!live)await p.context().setOffline(true)
  await p.goto(live||pathToFileURL(path.resolve(touch?'qa/touch.html':'qa/qa.html')).href,{timeout:90000,waitUntil:'domcontentloaded'})
- const act=async k=>{const a=p.locator('[data-e="'+k+'"]').first();if(touch)await a.tap();else await a.click()}
+ const act=async k=>{const a=p.locator((k.startsWith('album:')&&await p.locator('.el-roster').count()?'.el-roster ':'')+'[data-e="'+k+'"]');const b=await a.count()?a.first():p.locator('[data-e="'+k+'"]').first();if(touch)await b.tap();else await b.click()}
  const shot=async name=>{await p.waitForTimeout(410);await p.screenshot({path:'qa/ew-'+(live?'web-':'')+(touch?'m-':'')+name+'.jpg',quality:91})}
  try{
   await p.locator('#freeWalk').waitFor({timeout:100000})
-  for(const name of ['mio','riku','aoi','kiryu','new0','new1']){
+  for(const name of ['mio','riku','aoi','kiryu','zhou','arai','saki','chiharu','new0','new1']){
    await act('album:'+name);await shot(name)
    if(name==='mio'){await act('zoomModel');await shot('full')}
+   if(name==='new1'||name==='new0'){await act('moveModel');await shot(name+'-walk');await act('moveModel');await shot(name+'-run')}
   }
-  await act('back');await act('create');await act('start');await shot('wear')
+  await act('kitModel');await shot('team');await act('kitModel')
+  for(const name of ['singer','reserve','guide','runner','bakery','drummer','cellist','porter','reader','botany','clerk','writer','theatre','painter','coffee','tutor']){
+   await act('album:'+name)
+   assert(await p.locator('.el-roster .selected svg').count()===1)
+   if(['singer','runner','cellist','reader','theatre','coffee'].includes(name))await shot('day-'+name)
+   if(name==='reserve'){await act('kitModel');await shot('reserve')}
+  }
+  await act('back');await act('create');await shot('join');await act('pick:look:1');await shot('join1');await act('pick:look:0');await act('start');await shot('wear')
   const use=p.locator('#use')
   if(touch)await use.tap();else await use.click()
   await shot('closeup');await act('door');await shot('after')

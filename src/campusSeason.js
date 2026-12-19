@@ -16,12 +16,13 @@ export function clearSeason(scene,sun,ambient){
  ambient.color.copy(sky);ambient.groundColor.copy(soil)
  sun.color.copy(solar);scene.fog.color.copy(concrete)
 }
-export function season(scene,sun,ambient,date,slot,late=false,wet=false,minutes){
- const clock=minutes??(late?hours[3]:hours[slot]??hours[0])
+export function season(scene,sun,ambient,date,slot,late=false,wet=false,minutes,month){
+ const drift=month===11?109:[12,1,2].includes(month)?79:month===10?59:0
+ const clock=(minutes??(late?hours[3]:hours[slot]??hours[0]))+drift
  // The last light falls later in July than on the first day of classes.
- const glint=clamp((clock-972)/142)*(1-.41*clamp(date/95))
+ const glint=clamp((clock-972)/142)*(1-(month?.074:.41)*clamp(date/95))
  const after=clamp((clock-1105)/115),sunset=glint*(1-after)
- const spring=clamp((20-date)/12),rain=+wet
+ const spring=month===3?.432:clamp((20-date)/12),rain=+wet
  day.set(spring,1-spring,after,rain)
  airUniforms.yDusk.value=sunset*(1-rain)
  airUniforms.hour.value=clamp((clock-845)/265)

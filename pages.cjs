@@ -56,7 +56,7 @@ function pack(input){
  const end=bytes.indexOf('</script>',start)
  assert(start>0 && credits>end && end-start>1e6,input+' must be built first')
  const head=bytes.toString('utf8',0,start),tail=bytes.toString('utf8',end+9)
- assert(head.includes('自由选修 · 第一周'),'Expected a public build in '+input)
+ assert(head.includes('自由选修 · 第一学年'),'Expected a public build in '+input)
  const files=[]
  let size=0
  const code=bytes.subarray(start+8,end),sections=ranges(code)
@@ -269,7 +269,7 @@ const styles='<style>'+[
  '@media(max-height:420px){#loading[data-touch] h1{font-size:25px;margin:5px 0 12px}#loading[data-touch] .hint{margin-top:8px}}'
 ].join('')+'</style>'
 const banner='<div class="row"><div id="status" role="status">正在连接</div><span id="size"></span></div>'+
- '<button id="again" hidden>继续载入</button><div class="hint">WASD 移动　·　拖动鼠标转向　·　C 选择角色　·　M 地图</div>'
+ '<button id="again" hidden>继续载入</button><div class="hint">WASD 移动　·　E 交谈　·　P 手机　·　按住 Q 看正脸</div>'
 const packs='<script type="application/json" id="kyoto-packs">'+JSON.stringify({desktop,mobile})+'</script>'
 const boot='(()=>{'+platform+'\nconst packs=JSON.parse(document.getElementById("kyoto-packs").textContent);'+
  'const touch=KyotoDevice.mobile;('+launch.toString()+')(packs[touch?"mobile":"desktop"].files,touch)})()'

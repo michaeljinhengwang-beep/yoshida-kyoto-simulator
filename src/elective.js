@@ -1,3 +1,5 @@
+import {makeSession,yearKey} from './yearUI.js'
+import {namesById as gallery,albums,varsity} from './campusRoster.js'
 import {playCut,stopCut} from './electiveStudyAudio.js'
 import {street} from './electiveScene.js'
 import {mobile} from './platform.js'
@@ -37,8 +39,8 @@ function read(){
 }
 export function elective(host){
  const area=street(host),map=area.set
- const gallery={...cast,new0:{name:'灰衫新生',role:'新生 · 日常装',goal:'樱花别针、保温瓶，还有一只跟着书包晃来晃去的小狐狸。'},new1:{name:'红衫新生',role:'新生 · 运动装',goal:'把耳机挂在包外面，给球鞋多留一点空间。'}}
- let model='mio',dragID=null,lastX=0
+ const isPortrait=p=>['lock','album','create','yStory','yReply','yFace'].includes(p)
+ let model='mio',kit=false,dragID=null,lastX=0
  const layer=document.createElement('div')
  layer.id='elective'
  layer.innerHTML='<div id="el-world" hidden></div><div id="el-sheet" hidden></div><div id="el-flash" role="status" hidden></div>'
@@ -48,6 +50,15 @@ export function elective(host){
  let creation={origin:1,major:0,fund:1,look:0,nature:0}
  const ui={}
  const ctx={btn,close,save,ui,tip,done,refresh,go,visit,bond:(id,k,n)=>bond(s,id,k,n),finishCourse}
+ const calendar=makeSession(host,area,sheet,{...ctx,icon,bell,front,week:()=>s?.year?read():s,
+  getState:()=>s,getPage:()=>page,
+  showAlbum(){kit=false;model='new'+s.player.look;go('album')},
+  enter(next){
+   if(!active)beforeProfile=host.profile()
+   if(active)save()
+   area.hide();clearTransient();s=next;active=true
+   host.campus();host.dress(s.player.look)
+  }})
  const dayText=()=>date(s.d)+'　'+hm(s.time)+'　'+(s.rain?'小雨':'晴')
  function tip(str){flash.textContent=str;flash.hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>flash.hidden=true,3250)}
  function save(){
@@ -56,7 +67,7 @@ export function elective(host){
    const p=host.position(),v=host.view().rotation
    s.last=[p.x,p.z,-v.y,v.x,p.y]
   }
-  try{localStorage.setItem(store,JSON.stringify(s))}
+  try{localStorage.setItem(s.year?yearKey:store,JSON.stringify(s))}
   catch{if(!muted){muted=true;tip('浏览器无法保存进度，请保留本页。')}}
  }
  function clearTransient(){for(const k of Object.keys(ui))delete ui[k]}
@@ -78,20 +89,24 @@ export function elective(host){
  function front(){
   if(active){save();area.hide();active=false;host.dress(beforeProfile)}
   clearTransient();lens='';nearby=null
-  host.campus();go('cover')
+  host.campus();if(host.position().x< -3900)visit('gate')
+  s=read();go('cover')
  }
  function go(id){
   if(page!==id)stopCut()
+  if((page==='yStage'||page==='yMovie')&&id!==page)calendar.leaveRoom()
   if(!page)host.lock()
-  if((page==='lock'||page==='album')&&page!==id)area.album.release()
-  if(id==='lock'||id==='album')area.album.pose(id==='lock'?'mio':model,id==='lock')
+  if(isPortrait(page)&&page!==id)area.album.release()
+  if(id[0]==='y'&&isPortrait(id))area.album.pose(...calendar.portraitState(id,s))
+  else if(isPortrait(id))area.album.pose(id==='lock'?'mio':id==='create'?'new'+creation.look:(kit?'kit/':'')+model,id==='lock')
   flash.hidden=true
   document.body.classList.remove('el-lens');lens='';page=id;nearby=null;world.hidden=true
   document.body.classList.add('el-modal')
   sheet.hidden=false;refresh()
  }
  function close(){
-  if(page==='lock'||page==='album')area.album.release()
+  if(isPortrait(page))area.album.release()
+  if(page==='yStage'||page==='yMovie')calendar.leaveRoom()
   stopCut()
   page='';sheet.hidden=true;sheet.innerHTML='';flash.hidden=true
   document.body.classList.remove('el-modal')
@@ -102,17 +117,17 @@ export function elective(host){
  }
  function cover(){
   return '<section class="el-cover"><div class="el-title"><div class="el-imprint"><span>京</span> KYOTO UNIVERSITY SIMULATOR</div>'+
-   '<div class="el-book"><small>京 都 大 学 模 拟 器</small><h1>自由选修</h1><div class="el-edition"><i></i>第一周　 /　四月六日 — 十三日</div><p>导航说你到了。可是，门锁着。<br>明天再有人走错，你会给他留下什么？</p></div>'+
+   '<div class="el-book"><small>京 都 大 学 模 拟 器</small><h1>自由选修</h1><div class="el-edition"><i></i>第一学年　 /　四月 — 来春</div><p>四月，你们选了同一门课。<br>一年后，谁还会跟你坐在一起？</p></div>'+
    '<div class="el-launch">'+(s?btn('resume','继续　'+week(s.d)+' '+hm(s.time)+'<i>↗</i>','el-begin'):'')+
-   btn('create',s?'重新入学':'开始第一周<i>↗</i>',s?'el-again':'el-begin')+btn('walk','自由漫步 <i>→</i>','el-again')+btn('album:mio','人物图鉴','el-again')+'</div>'+
-   '<div class="el-small">吉田校区　／　春学期　　01</div></div>'+
+   btn('create',s?'重新入学':'开始第一周<i>↗</i>',s?'el-again':'el-begin')+calendar.titleButton()+btn('walk','自由漫步 <i>→</i>','el-again')+btn('album:mio','人物图鉴','el-again')+'</div>'+
+   '<div class="el-small">吉田本部　／　空一节　　01 — 06</div></div>'+
    '<div class="el-mapline"><svg viewBox="0 0 400 120"><path d="M0 79H115L161 33H319L381 95" fill="none" stroke="#ff8547" stroke-width="4"/><path d="M115 79H206L250 35" fill="none" stroke="#f8e7b6" stroke-width="3"/><g fill="#fcfaf1" stroke="#e36c38" stroke-width="4"><circle cx="114" cy="79" r="7"/><circle cx="251" cy="33" r="7"/><circle cx="381" cy="95" r="7"/></g></svg><span>吉田本部　・　時計台</span></div></section>'
  }
  function setup(){
-  return lead('入学登记　 /　 2026.04','第一天，带什么出门？','不同的起点会改变生活费和擅长的事。选修没有专业限制。')+
+  return lead('入学登记　 /　 2026.04','第一天，带什么出门？','穿搭可即时预览，专业不限制选课。')+
    keys.map((k,i)=>'<div class="el-choose"><b>'+labels[i]+'</b>'+bar(...entry[k].map((v,j)=>btn('pick:'+k+':'+j,v,'chip '+(creation[k]===j?'selected':''))))+'</div>').join('')+
-   '<p>本周可用 ¥ '+[2100,5600,9400][creation.fund]+'　·　擅长'+['创作','研究','交流'][creation.major]+'。'+(s?'确认入学后将覆盖上一次的第一周进度。':'进度会保存在这个浏览器中。')+'</p>'+
-   bar(btn('cover','返回','ghost'),btn('start','入学　去找教室 →','primary'))
+   '<p>本周可用 ¥ '+[2100,5600,9400][creation.fund]+'　·　擅长'+['创作','研究','交流'][creation.major]+'。'+(s?'入学会替换第一周进度，学年进度不变。':'进度会保存在这个浏览器中。')+'</p>'+
+   bar(btn('cover','返回','ghost'),btn('zoomModel','全身','light'),btn('start','入学　去找教室 →','primary'))
  }
  function refresh(){
   if(!page)return
@@ -120,11 +135,13 @@ export function elective(host){
   const keepScroll=previous&&sheet.dataset.page===page&&page!=='people'&&previous.dataset.task===(ui.study?.id||'')?previous.scrollTop:0
   sheet.dataset.page=page
   if(page==='cover'){sheet.innerHTML=cover();return}
+  if(page[0]==='y'){calendar.render(page,s);return}
   if(page==='album'){
-   const c=gallery[model]
+   const c=gallery[model],a=albums.findIndex(row=>row.includes(model))
    sheet.innerHTML='<section class="el-cast">'+lead('吉田人物录　／　'+c.role,c.name,c.goal)+
-     '<div class="el-roster">'+join(gallery,id=>btn('album:'+id,gallery[id].name,'chip '+(model===id?'selected':'')))+'</div>'+
-     bar(btn('zoomModel','全身','light'),btn('back','返回','primary'))+'</section><div class="el-turn">↔　拖动旋转</div>'
+     '<div class="el-index">'+albums.map((row,i)=>btn('album:'+row[0],['故事与玩家','吉田日常','课余时光'][i],a===i?'active':'')).join('')+'</div>'+
+     '<div class="el-roster">'+albums[a].map(id=>btn('album:'+id,portrait(id)+gallery[id].name,'chip '+(model===id?'selected':''))).join('')+'</div>'+
+     bar(btn('zoomModel','全身','light'),btn('moveModel','走路','light'),varsity.includes(model)?btn('kitModel',kit?'日常装':'球衣','light'):'',btn('back','返回','primary'))+'</section><div class="el-turn">↔　拖动旋转</div>'
    return
   }
   const phone=heading[page]
@@ -137,6 +154,7 @@ export function elective(host){
  }
  function hud(){
   if(!active)return
+  if(s.year){world.innerHTML=calendar.hand(s);return}
   world.innerHTML=btn('phone',icon('phone')+'<span>'+week(s.d)+' '+hm(s.time)+'</span>'+badge(unread(s))+'<small>'+(mobile?'手机':'P')+'</small>','el-hand')+
    (lens?'<div class="el-grid"></div>'+btn('shoot',icon('shot')+' 拍摄 '+names[lens]+(mobile?'':'　F'),'el-photo')+btn('cancelLens','收起','el-cancel')+'<div id="el-focus"></div>':'')
   document.body.classList.toggle('el-lens',!!lens)
@@ -285,7 +303,7 @@ export function elective(host){
     const a=studyReport(s),soci=socialReport(s)
     return lead('第一周完　 /　 04.06 — 04.13','空一节，去过哪里？')+
      '<div class="el-publish">'+photoCard()+'<div><h3>'+scopes[s.scope]+'</h3><p>'+outcome[s.scope][0]+'。'+(f.wed==='lunch'?'你记住了葵的旋律，陆找了别人替补。':f.wed==='practice'?'陆把球衣留给你。午休那首曲子没听到。':'星期三的午休留给了自己。')+'</p><p>提交 '+(a.passed+a.failed)+' 件作品　·　平均 '+a.average+' 分<br>熟悉的朋友 '+soci.friends+' 人　·　'+soci.love+'</p></div></div>'+
-     bar(btn('close','继续漫步','primary'),btn('cover','回标题再玩','light'))
+     bar(btn('y:launch','带着第一周的记忆去五月 →','primary'),btn('close','继续漫步','light'),btn('cover','回标题','light'))
    }
   }
  }
@@ -321,15 +339,30 @@ export function elective(host){
  }
  function choose(code){
   const [op,k,n]=code.split(':'),f=s?.flags
-  if(op==='album'){model=k;go('album');return}
+  if(op==='y')return calendar.choose(code)
+  if(op==='back'&&page==='yPhoto')return calendar.choose('y:report')
+  if(op==='back'&&page==='yStage')return calendar.choose('y:halt')
+  if(op==='back'&&page==='yMovie')return calendar.choose('y:curtain')
+  if(op==='back'&&page==='yLaunch')return active&&s.year?go('yLife'):active&&s.finished?go('report'):go('cover')
+  if(op==='back'&&page==='yConfirm')return calendar.choose('y:abort')
+  if(s?.year&&op==='phone')return calendar.choose('y:phone')
+  if(op==='album'){kit=false;model=k;go('album');return}
+  if(op==='kitModel'){kit=!kit;go('album');return}
+  if(op==='moveModel'){
+   const {move,wide}=area.album.motion()
+   sheet.querySelector('[data-e="moveModel"]').innerText=['走路','慢跑','笑脸','站立'][move]
+   sheet.querySelector('[data-e="zoomModel"]').innerText=wide?'近景':'全身'
+   return
+  }
   if(op==='zoomModel'){
    const b=sheet.querySelector('[data-e="zoomModel"]');b.innerText=area.album.zoom()?'近景':'全身';return
   }
+  if(op==='back'&&page==='album'&&active&&s.year)return go('yToday')
   if(op==='back')return active?close():go('cover')
   if(op==='cover')return front()
   if(op==='walk'){host.campus();close();host.refresh();return}
   if(op==='create')return go('create')
-  if(op==='pick'){creation[k]=+n;refresh();return}
+  if(op==='pick'){creation[k]=+n;area.album.pose('new'+creation.look);refresh();return}
   if(op==='start'||op==='resume')return start(op==='resume')
   if(!active)return
   if(op==='close')return close()
@@ -477,6 +510,11 @@ export function elective(host){
  }
  function interact(id){
   if(!active)return false
+  if(s.year){
+   if(id==='signup'){go('yToday');return true}
+   if(!id.startsWith('ya-'))return false
+   calendar.choose('y:'+id.slice(3));return true
+  }
   if(id==='signup'){go('today');return true}
   if(!id.startsWith('ew-'))return false
   const key=id.slice(3)
@@ -499,18 +537,18 @@ export function elective(host){
  function roam(dt,p,on){
   if(!active||!on){area.hide();nearby=null;return}
   const extra=area.update(s,dt,p)
-  nearby=lens?null:near(p,extra)
+  nearby=lens?null:s.year?area.annual.closest(s,p):near(p,extra)
   if(lens&&world.lastElementChild){
    const line=quality[area.grade(lens).quality]
    if(world.lastElementChild.textContent!==line)world.lastElementChild.textContent=line
   }
  }
  sheet.addEventListener('pointerdown',e=>{
-  if(page!=='album'||e.target!==sheet)return
+  if(!['album','create'].includes(page)||e.target!==sheet)return
   dragID=e.pointerId;lastX=e.clientX;sheet.setPointerCapture(dragID)
  })
  sheet.addEventListener('pointermove',e=>{
-  if(e.pointerId===dragID&&page==='album'){
+  if(e.pointerId===dragID&&['album','create'].includes(page)){
    area.album.spin((e.clientX-lastX)*.012);lastX=e.clientX
   }
  })
@@ -523,9 +561,16 @@ export function elective(host){
   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return !!page
   const k=e.code
   if(page){
+   if(page==='yStage'&&calendar.keydown(e))return true
    if(e.target.tagName==='INPUT'&&k!=='Escape'){
-    if(k==='Enter'&&!e.repeat){e.preventDefault();sheet.querySelector('[data-e^="people:send:"]')?.click()}
+    if(k==='Enter'&&!e.repeat){e.preventDefault();sheet.querySelector('[data-e^="people:send:"],[data-e="y:send"]')?.click()}
     return true
+   }
+   if(/^y(Story|Reply|Face|Lab)$/.test(page)&&!e.repeat&&!e.target.closest('button,input')){
+    if(k==='KeyE'||k==='Space'||k==='Enter'){
+     const b=sheet.querySelector('.yr-main:not(:disabled)');if(b){e.preventDefault();b.click();return true}
+    }
+    if(page==='yStory'&&/^Digit[1-9]$/.test(k)){e.preventDefault();sheet.querySelectorAll('.yr-action')[+k.slice(5)-1]?.click();return true}
    }
    if(k==='Escape'||k==='KeyP'&&active){
     e.preventDefault();if(!e.repeat&&page!=='cover')choose('back')
@@ -541,8 +586,8 @@ export function elective(host){
   return false
  }
  window.addEventListener('pagehide',save)
- return {front,open(){active?choose('phone'):front()},blocked:()=>!!page,frame(t){if(page==='cover'||page==='create')area.cover(t);else if(page==='lock'||page==='album')area.album.draw(t)},
-  roam,keydown,interact,goal:()=>null,storyPrompt:()=>active?(s.flags.helping?'带新生回到钟楼正门':s.step===6?'手机 · 查看日程和课表':tasks[s.step]):'',
+ return {...(DEBUG?{site:area.annual.point,scenery:area.annual.solid}:{}),front,changeLook(v){if(active&&(v===0||v===1)){s.player.look=v;save()}},open(){active?choose('phone'):front()},blocked:()=>!!page,frame(t){if(page==='cover')area.cover(t);else if(isPortrait(page))area.album.draw(t);else if(page==='yStage'||page==='yMovie')calendar.frame(t)},
+  roam,keydown,interact,goal:()=>null,destination:()=>active&&s.year?calendar.destination:null,storyPrompt:()=>active&&s.year?calendar.currentLabel(s):active?(s.flags.helping?'带新生回到钟楼正门':s.step===6?'手机 · 查看日程和课表':tasks[s.step]):'',
   hold:(x,y,z)=>active&&area.block(x,y,z),limitCamera:(a,b)=>active&&area.limit(a,b),
   get original(){return active?beforeProfile:null},get cameraOpen(){return !!lens},
   get state(){return s},get active(){return active},get time(){return s?.time},get nearby(){return nearby}}

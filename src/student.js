@@ -1,18 +1,16 @@
 import * as T from 'three'
 import {poses} from './bodyLanguage.js'
-import {wardrobeTextures,compactWardrobe} from './wardrobeTextures.js'
+import {campusFigures} from './campusFigure.js'
 import {mobile} from './platform.js'
-import crowd from './crowdIndices.js'
 import {buildHero,motionLayer} from './hero.js'
-import { campusKit } from './studentGear.js'
 import { extra } from './studentMotion.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { actors, motion, credits } from './studentData.js'
 
-// The skin and animation clips come from Microsoft Rocketbox. Preserve the
-// license text on the template and every in-game copy even in minified builds.
+// Motion data and the rig for the original guest appearances use Rocketbox.
+// The campus cast has its own original Blender geometry.
 function decode(data){
   if(mobile&&Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer
   const str=atob(data), result=new Uint8Array(str.length)
@@ -33,74 +31,33 @@ function bindClips(rig,index){
   return clips
 }
 
-const levels=new WeakMap()
-function ranges(name,o){
- const g=o.geometry
- if(!o.isSkinnedMesh||!g?.index)return
- const data=crowd[name]?.[o.name+'::'+g.index.count]
- if(!data)return
- const result=data.map(item=>{
-  if(!item)return g
-  let [count,encoded]=item
-  const b=new Uint16Array(count)
-  if(g.attributes.position.count>=65535)return g
-  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(b.buffer),count,2,new Uint8Array(decode(encoded)))
-  const reduced=new T.BufferGeometry()
-  reduced.attributes=g.attributes;reduced.morphTargetsRelative=g.morphTargetsRelative
-  reduced.morphAttributes=g.morphAttributes
-  reduced.setIndex(new T.BufferAttribute(b,1))
-  reduced.boundingSphere=g.boundingSphere
-  return reduced
- })
- levels.set(g,[g,...result])
-}
 export async function makeStudent(){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const load=data=>loader.parseAsync(decode(data),'')
-  async function loadActor([name,source],id){
-      const {scene}=await load(source)
-      scene.userData.attribution=credits
-      scene.name=name
-      if(name==='Female_Adult_08'||name==='Male_Adult_10')campusKit(scene,name.startsWith('Female'))
-      scene.traverse(obj=>{
-        if(!obj.isMesh)return
-        obj.castShadow=obj.receiveShadow=true
-        ranges(name,obj)
-        obj.boundingSphere=new T.Sphere(new T.Vector3(0,.91,0),1.32)
-        let mat=obj.material
-        if(mat.map)mat.map.anisotropy=mobile?2:4
-      })
-      if(mobile)await compactWardrobe(scene,id)
-      return scene
-  }
-  async function loadCast(){
-    if(!mobile)return Promise.all(actors.map(loadActor))
-    const list=[]
-    for(let i=0;i<actors.length;i++)list.push(await loadActor(actors[i],i))
-    return list
-  }
-  const [rigs,people]=await Promise.all([
+  const [rigs,source,figure]=await Promise.all([
     Promise.all(motion.map(load)).then(list=>list.map(bindClips)),
-    loadCast()
+    load(actors[1][1]).then(({scene})=>{scene.userData.attribution=credits;return scene}),
+    campusFigures(credits)
   ])
-  const heroes=[],costumes=await wardrobeTextures(people)
-  spawn.costumes=costumes
+  const heroes=[]
   spawn.actorRoots=()=>heroes.map(t=>t.rig)
   return spawn
   function spawn(variant=0){
     const hero=variant>=10&&variant<=12?variant-10:-1
-    const template=hero>=0?(heroes[hero]??=buildHero(people[1],hero,rigs[0].run)):null
-    const id=template?0:variant?1+(variant-1)%(people.length-1):0
-    const root=new T.Group(),model=clone(template?.rig??people[id]),f=model.name.startsWith('Female')
+    const template=hero>=0?(heroes[hero]??=buildHero(source,hero,rigs[0].run)):null
+    const custom=template?null:figure(variant)
+    const id=custom?.index||0
+    const root=new T.Group(),model=custom?.model??clone(template.rig),f=custom?.female??false
     const overlay=template&&motionLayer(hero,model,template)
-    const scale=template?[1.009,.944,.949][hero]:[.982,.964,.957,.944,.985,.962,.949,.947,.97][id]
+    const scale=template?[1.009,.944,.949][hero]:custom.scale
     model.scale.setScalar(scale)
-    if(template)model.scale.x*=template.width
+    model.scale.x*=template?template.width:custom.width
     model.rotation.y=Math.PI
     root.add(model)
     const mixer=new T.AnimationMixer(model)
     const clips=rigs[+f]
     const idle=mixer.clipAction(clips[['idle','idle_look_around','idle_breathe'][id%3]]).play()
+    const attentive=mixer.clipAction(clips.idle_breathe).play()
     const seatedPose=mixer.clipAction(clips.sit_chair_idle).play()
     const gaits=['walk','jog','run'].map((key,i)=>{
       const action=mixer.clipAction(clips[key]).play()
@@ -108,17 +65,13 @@ export async function makeStudent(){
       return {action,phase:(f?[.19,.215,.163]:[.658,.246,.718])[i],duration:clips[key].duration,
               cycle:clips[key].duration*(f?[1.214,3.157,5.379]:[1.012,3.075,5.839])[i]*scale}
     })
-    const facial=[],detail=[]
     let quality=0
-    model.traverse(o=>{
-      if(o.morphTargetInfluences)facial.push(o.morphTargetInfluences)
-      if(hero<0&&o.isMesh&&levels.has(o.geometry))detail.push([o,levels.get(o.geometry)])
-    })
     idle.time=(.65+id*2.798)%idle.getClip().duration
     let gait=.25+(id*.317)%1, jumpFoot=0
     let body
     let smoothSpeed=0,stride=0,seat=0,leap=0,landing=0,airborne=false
-    function update(dt,{speed=0,air=false,vy=0,seated=false,time=0,cast=0,fly=false,skill='',sequence=-1,domain=false,stance=null}={}){
+    function update(dt,options={}){
+      let {speed=0,air=false,vy=0,seated=false,time=0,cast=0,fly=false,skill='',sequence=-1,domain=false,stance=null}=options
       body?.reset()
       const damp=T.MathUtils.damp,step=T.MathUtils.smoothstep
       smoothSpeed=damp(smoothSpeed,Math.abs(speed),16,dt)
@@ -149,47 +102,38 @@ export async function makeStudent(){
         action.weight=(i===0?walking:i===1?jogging:running)*moving*(1-seat)
         action.time=(gait+phase+1)%1*duration
       }
-      idle.weight=(1-moving)*(1-seat)
+      const fixed=['cycle','bench','spot','piano'].includes(stance?.mode)
+      idle.paused=fixed
+      if(fixed)idle.time=.34
+      const steady=options.framed||stance?.mode==='photo'||stance?.mode==='speak'||!fixed&&(variant===0||variant===1)
+      const stand=(1-moving)*(1-seat)
+      idle.weight=steady?0:stand
+      if(steady||attentive!==idle)attentive.weight=steady?stand:0
       seatedPose.weight=seat
       overlay?.before()
       mixer.update(dt)
       // A quick eye closure and a small asymmetric expression soften the rest pose.
       const t=(time+id*1.239)%7.67
       const blink=1-step(Math.min(Math.abs(t-2.11),Math.abs(t-6.69)),0,.104)
-      const smile=.17+.035*Math.sin(time*1.47+id)
-      for(const f of facial){
-        f[0]=f[1]=blink
-        f[2]=smile
-        f[3]=smile*.8
-      }
+      custom?.update(dt,time,speed,air,blink,options)
       model.position.y=-.026*landing
       overlay?.after(dt,cast,fly,blink,time,skill,idle.weight,sequence,domain)
       if(stance&&hero<0)(body??=poses(root,model)).apply(stance)
     }
     update(0)
     function distance(squared,cost=0,shadow=true){
-      const d1=[16,11.8,8.2][cost]+(quality===0?1.66:0),d2=[38,27,19][cost]+(quality<2?3:0)
-      const next=squared<d1*d1?0:squared<d2*d2?1:2
-      for(const [o,levels] of detail){
-        o.castShadow=shadow
-        if(quality!==next)o.geometry=levels[next]
-      }
-      quality=next
+      const near=[13.25,9.65,7.3][cost]+(quality===0?1.5:0)
+      quality=squared<near*near?0:1
+      custom?.distance(quality,shadow)
     }
-    const pack=model.getObjectByName('CampusKit'),dressed=pack?.geometry
-    let shoes
-    function backpack(on=true){
-      if(!dressed?.userData.shoes||hero>=0)return
-      if(!on&&!shoes){shoes=dressed.clone();shoes.setDrawRange(0,dressed.userData.shoes)}
-      pack.geometry=on?dressed:shoes
-    }
+    function backpack(on=true){custom?.backpack(on)}
     function dispose(){
-      if(shoes){pack.geometry=dressed;shoes.dispose()}
+      custom?.dispose()
       overlay?.dispose();mixer.stopAllAction();mixer.uncacheRoot(model)
       const rigs=new Set()
       model.traverse(o=>{if(o.skeleton)rigs.add(o.skeleton);if(hero>=0&&o.name==='Face-'+hero)o.material.dispose()})
       rigs.forEach(r=>r.dispose())
     }
-    return {wardrobe:template?-1:id,backpack,root,update,dispose,distance,get quality(){return quality}}
+    return {head:custom?.head,figure:custom?.id,backpack,root,update,dispose,distance,get quality(){return quality}}
   }
 }
