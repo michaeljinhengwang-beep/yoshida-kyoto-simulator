@@ -6,6 +6,12 @@
 
 ![入学日，钟楼东翼的锁门与白石澪](docs/electives.jpg)
 
+## 人物图鉴
+
+标题页选「人物图鉴」，拖动查看正面和背面，切换近景与全身。白石澪的头部由 Blender 曲面网格构成，眨眼与口型跟随脸部表面。另三位人物和两套玩家穿搭沿用原有 Rocketbox 人体与动画，绑定新发饰、护具、眼镜、背包和随身物品。自由漫步单独保留原来的装扮。
+
+![白石澪在钟楼后门与新生会面](docs/mio.jpg)
+
 ## 自由选修 · 第一周
 
 选择「开始第一周」登记入学。第一天是 4 月 6 日，试玩到 4 月 13 日回访。按 **E** 和眼前的人或场景互动，**P** 打开手机，手机上直接点时钟。正常步行不扣课时。手机里的「今日」有快行入口，想自己找路可以按路牌走。
@@ -80,6 +86,20 @@ npm run build
 
 - `npm run test:week` 测试日程、课程与社交规则。用 `node build.cjs qa` 和 `node qa/elective.cjs` 跑完整桌面流程，触屏版用 `node build.cjs touchqa` 和 `node qa/elective.cjs mobile`。运行 `node qa/electiveCampusRoutes.cjs` 复验校园落点与步行路线。
 - `src/elective.js` 接入校园和手机。课程、社交、校园场景和时间推进分别在 `electiveStudy.js`、`electivePeople.js`、`electiveCampus.js` 和 `electiveWeek.js`。
+
+## Blender 工程
+
+网页直接读取预先导出的网格。编辑模型时可用 Blender 4.5 在项目根目录依次执行以下命令。四个生成脚本分别写入 qa 目录的可编辑工程和 src 的数据。最后两步将游戏内的白石澪以问候姿势组合成分件模型，保留关节原点。嘴部动画与眼睛着色器在游戏内执行。
+
+```sh
+blender -b --factory-startup --python art/mioSculpt.py
+blender -b --factory-startup --python art/mioKit.py
+blender -b --factory-startup --python art/electiveCostume.py
+blender -b --factory-startup --python art/studentKit.py
+npm run build
+node art/mioFigure.mjs
+blender -b --factory-startup --python art/mioFigure.py
+```
 
 ## 来源与许可
 

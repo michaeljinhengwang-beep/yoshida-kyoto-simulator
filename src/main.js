@@ -1,3 +1,4 @@
+import {dressPlayer} from './studentKit.js'
 import {mobile} from './platform.js'
 import {touchControls} from './touch.js'
 import {scanLoader} from './scanLoader.js'
@@ -144,7 +145,9 @@ function stopMarker(){
  c.block(x0,z,.32,.32)
  }
 }
+let dressedPlayer,undress
 function clear(){
+ undress?.();dressedPlayer=undress=null
  selection?.release();selection=null
  practice?.dispose();practice=null;unloadCourt()
  clearProbe?.();clearDaylight?.();clearProbe=clearDaylight=null;reflect=false
@@ -337,6 +340,10 @@ function paintWorld(){
  if(selection&&c.group.visible)selection.restore()
 }
 function draw(dt){
+ const wearing=term?.active&&profile<2?player:null
+ if(dressedPlayer!==wearing){
+  undress?.();dressedPlayer=wearing;undress=wearing?dressPlayer(profile,wearing):null
+ }
  time+=dt
  if(term?.active&&!ride)clock=term.time
  else{clock+=dt*.28;if(clock>=1079)clock=480}
@@ -789,6 +796,11 @@ async function init(){
   renderer,scene,position:()=>P,view:()=>camera,region:()=>idx,profile:()=>profile,
   dress(v){if(v!==profile)select(v,true)},
   aim(a,p){yaw=a;pitch=p;dirty=true},refresh(){draw(0)},
+  portraitStreet(){
+   const was=player.root.visible,shadow=contact.visible
+   player.root.visible=contact.visible=false
+   try{paintWorld();return renderer.domElement}finally{player.root.visible=was;contact.visible=shadow}
+  },
   photo(){
    paintWorld()
    const src=renderer.domElement,c=document.createElement('canvas')

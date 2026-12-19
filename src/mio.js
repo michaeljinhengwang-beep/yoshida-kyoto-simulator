@@ -1,3 +1,5 @@
+import {blenderMesh} from './blenderMesh.js'
+import gear from './mioKitData.js'
 // 白石 澪 · bespoke articulated figure. Field recording kit.
 import * as T from 'three'
 import {group,inkMaterial,pen,fit,lerp,sat,mix,tone} from './atelier.js'
@@ -199,22 +201,11 @@ export function makeMio(sport=false){
  const light={value:new T.Vector3(1,1,1)},mat=inkMaterial(light)
  const face=mioFace(head,mat,light),tail=mioHair(head,mat)
  blouse(torso,mat,sport)
- const kit=pen(torso,mat),phones=pen(head,mat)
- phones.tube(Array.from({length:23},(_,i)=>[.124*cos(PI*i/22),.162*sin(PI*i/22),-.017]),.008,0x143854,9)
- for(const sign of sides){
-  phones.oval(.116*sign,-.013,-.004,.027,.054,.048,0x192f44,18,14)
-  phones.oval(.131*sign,-.013,-.004,.023,.048,.043,0x338887,20,16)
-  phones.oval(.15*sign,-.013,-.004,.007,.028,.027,0x8ce4d2,18,14)
-  phones.oval(.157*sign,-.013,-.004,.003,.021,.020,0x236262,18,14)
+ for(const [joint,part] of [[head,'head'],[torso,'torso']]){
+  const m=blenderMesh(gear[part])
+  m.material.dispose();m.material=mat
+  m.name='Studio • '+part;joint.add(m)
  }
- phones.flush()
- kit.tube([[.14,.44,-.067],[.127,.474,.02],[.066,.402,.108],[.012,.323,.134],[-.089,.21,.104],[-.137,.10,.08],[-.16,.028,.038]],.011,0x573d31,8,24)
- kit.oval(-.14,.043,.084,.086,.078,.044,0x8a4e33,22,14)
- kit.polygon([[-.194,.113,.13],[-.10,.113,.13],[-.10,-.012,.13],[-.194,-.012,.13]],0x1d3549)
- kit.polygon([[-.18,.099,.133],[-.114,.099,.133],[-.114,.056,.133],[-.18,.056,.133]],0x76baab)
- kit.oval(-.146,.025,.133,.014,.014,.006,0xd85c3a,14,9)
- for(let i=0;i<2;i++)kit.oval(-.175+.052*i,.119,.123,.015,.022,.015,0xadb4bc,10,8)
- kit.flush()
  const pleats=sport?null:skirt(pelvis,mat)
  const arms=sides.map(s=>arm(torso,mat,s,sport)),legs=sides.map(s=>leg(pelvis,mat,s,sport))
  const reach=armsIK(),target=new T.Vector3(),local=new T.Quaternion()

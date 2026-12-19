@@ -37,6 +37,8 @@ function read(){
 }
 export function elective(host){
  const area=street(host),map=area.set
+ const gallery={...cast,new0:{name:'灰衫新生',role:'新生 · 日常装',goal:'樱花别针、保温瓶，还有一只跟着书包晃来晃去的小狐狸。'},new1:{name:'红衫新生',role:'新生 · 运动装',goal:'把耳机挂在包外面，给球鞋多留一点空间。'}}
+ let model='mio',dragID=null,lastX=0
  const layer=document.createElement('div')
  layer.id='elective'
  layer.innerHTML='<div id="el-world" hidden></div><div id="el-sheet" hidden></div><div id="el-flash" role="status" hidden></div>'
@@ -81,12 +83,15 @@ export function elective(host){
  function go(id){
   if(page!==id)stopCut()
   if(!page)host.lock()
+  if((page==='lock'||page==='album')&&page!==id)area.album.release()
+  if(id==='lock'||id==='album')area.album.pose(id==='lock'?'mio':model,id==='lock')
   flash.hidden=true
   document.body.classList.remove('el-lens');lens='';page=id;nearby=null;world.hidden=true
   document.body.classList.add('el-modal')
   sheet.hidden=false;refresh()
  }
  function close(){
+  if(page==='lock'||page==='album')area.album.release()
   stopCut()
   page='';sheet.hidden=true;sheet.innerHTML='';flash.hidden=true
   document.body.classList.remove('el-modal')
@@ -99,7 +104,7 @@ export function elective(host){
   return '<section class="el-cover"><div class="el-title"><div class="el-imprint"><span>京</span> KYOTO UNIVERSITY SIMULATOR</div>'+
    '<div class="el-book"><small>京 都 大 学 模 拟 器</small><h1>自由选修</h1><div class="el-edition"><i></i>第一周　 /　四月六日 — 十三日</div><p>导航说你到了。可是，门锁着。<br>明天再有人走错，你会给他留下什么？</p></div>'+
    '<div class="el-launch">'+(s?btn('resume','继续　'+week(s.d)+' '+hm(s.time)+'<i>↗</i>','el-begin'):'')+
-   btn('create',s?'重新入学':'开始第一周<i>↗</i>',s?'el-again':'el-begin')+btn('walk','自由漫步 <i>→</i>','el-again')+'</div>'+
+   btn('create',s?'重新入学':'开始第一周<i>↗</i>',s?'el-again':'el-begin')+btn('walk','自由漫步 <i>→</i>','el-again')+btn('album:mio','人物图鉴','el-again')+'</div>'+
    '<div class="el-small">吉田校区　／　春学期　　01</div></div>'+
    '<div class="el-mapline"><svg viewBox="0 0 400 120"><path d="M0 79H115L161 33H319L381 95" fill="none" stroke="#ff8547" stroke-width="4"/><path d="M115 79H206L250 35" fill="none" stroke="#f8e7b6" stroke-width="3"/><g fill="#fcfaf1" stroke="#e36c38" stroke-width="4"><circle cx="114" cy="79" r="7"/><circle cx="251" cy="33" r="7"/><circle cx="381" cy="95" r="7"/></g></svg><span>吉田本部　・　時計台</span></div></section>'
  }
@@ -115,6 +120,13 @@ export function elective(host){
   const keepScroll=previous&&sheet.dataset.page===page&&page!=='people'&&previous.dataset.task===(ui.study?.id||'')?previous.scrollTop:0
   sheet.dataset.page=page
   if(page==='cover'){sheet.innerHTML=cover();return}
+  if(page==='album'){
+   const c=gallery[model]
+   sheet.innerHTML='<section class="el-cast">'+lead('吉田人物录　／　'+c.role,c.name,c.goal)+
+     '<div class="el-roster">'+join(gallery,id=>btn('album:'+id,gallery[id].name,'chip '+(model===id?'selected':'')))+'</div>'+
+     bar(btn('zoomModel','全身','light'),btn('back','返回','primary'))+'</section><div class="el-turn">↔　拖动旋转</div>'
+   return
+  }
   const phone=heading[page]
   const head='<header class="el-top"><span>'+(active?dayText():'吉田　 /　 04')+'</span>'+(active?'<span>精力 '+s.energy+'　 ¥ '+s.money+'</span>':'')+btn('back','×','el-x')+'</header>'
   const tabs=phone?'<nav>'+join(heading,k=>btn('nav:'+k,icon(k)+heading[k]+(k==='people'?badge(unread(s)):''),page===k?'chosen':''))+'</nav>':''
@@ -309,6 +321,10 @@ export function elective(host){
  }
  function choose(code){
   const [op,k,n]=code.split(':'),f=s?.flags
+  if(op==='album'){model=k;go('album');return}
+  if(op==='zoomModel'){
+   const b=sheet.querySelector('[data-e="zoomModel"]');b.innerText=area.album.zoom()?'近景':'全身';return
+  }
   if(op==='back')return active?close():go('cover')
   if(op==='cover')return front()
   if(op==='walk'){host.campus();close();host.refresh();return}
@@ -489,6 +505,16 @@ export function elective(host){
    if(world.lastElementChild.textContent!==line)world.lastElementChild.textContent=line
   }
  }
+ sheet.addEventListener('pointerdown',e=>{
+  if(page!=='album'||e.target!==sheet)return
+  dragID=e.pointerId;lastX=e.clientX;sheet.setPointerCapture(dragID)
+ })
+ sheet.addEventListener('pointermove',e=>{
+  if(e.pointerId===dragID&&page==='album'){
+   area.album.spin((e.clientX-lastX)*.012);lastX=e.clientX
+  }
+ })
+ sheet.addEventListener('lostpointercapture',()=>dragID=null)
  layer.addEventListener('click',e=>{
   const b=e.target.closest('[data-e]')
   if(b&&!b.disabled){e.preventDefault();e.stopPropagation();choose(b.dataset.e)}
@@ -515,7 +541,7 @@ export function elective(host){
   return false
  }
  window.addEventListener('pagehide',save)
- return {front,open(){active?choose('phone'):front()},blocked:()=>!!page,frame(t){if(page==='cover'||page==='create')area.cover(t)},
+ return {front,open(){active?choose('phone'):front()},blocked:()=>!!page,frame(t){if(page==='cover'||page==='create')area.cover(t);else if(page==='lock'||page==='album')area.album.draw(t)},
   roam,keydown,interact,goal:()=>null,storyPrompt:()=>active?(s.flags.helping?'带新生回到钟楼正门':s.step===6?'手机 · 查看日程和课表':tasks[s.step]):'',
   hold:(x,y,z)=>active&&area.block(x,y,z),limitCamera:(a,b)=>active&&area.limit(a,b),
   get original(){return active?beforeProfile:null},get cameraOpen(){return !!lens},

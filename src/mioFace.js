@@ -1,22 +1,36 @@
+import headMesh from './mioSculptData.js'
 import * as T from 'three'
-import {sat,lerp,fit,tone,mix,group,pen} from './atelier.js'
+import {sat,lerp,mix,group,pen} from './atelier.js'
 const {PI,sin,cos,abs,sqrt,exp,pow,min,max}=Math
 const sides=[-1,1],blush=0xf3817f,skin=0xffe1ca,lash=0x231928
-const rings=[
- [-.11,.001,.004,.052],[-.108,.013,.016,.045],[-.103,.023,.03,.035],[-.096,.034,.044,.024],
- [-.076,.056,.064,.01],[-.054,.07,.076,.003],[-.04,.077,.081,.002],
- [-.023,.08,.084,.001],[.002,.082,.086,0],[.023,.082,.088,-.001],
- [.051,.082,.086,-.003],[.078,.074,.076,-.005],[.097,.059,.06,-.008],
- [.113,.04,.042,-.008],[.124,.003,.001,-.008]
-]
 const sq=x=>x*x
-function profile(x,y){
- const ridge=(.0056*exp(-sq((y+.0445)/.0081))+.0036*exp(-sq((y+.036)/.017)))*exp(-sq(x/.0085))
- const cheek=.0046*exp(-sq((y+.041)/.029))*exp(-sq((abs(x)-.046)/.017))
- const lips=.0038*exp(-sq((y+.068)/.011))*exp(-sq(x/.018))
- return ridge+cheek+lips
+const [,,vertices,triangles]=headMesh[0]
+// Bucket the baked Blender face by height. Intersect only the relevant triangles
+// when moving an eyelid or a lip. The facial rig can follow changes to the cage.
+const slices=new Map()
+for(let i=0;i<triangles.length;i+=3){
+ const a=triangles[i]*3,b=triangles[i+1]*3,c=triangles[i+2]*3
+ if(Math.max(vertices[a+2],vertices[b+2],vertices[c+2])<.01)continue
+ const x=vertices[a],y=vertices[a+1],z=vertices[a+2]
+ const bx=vertices[b]-x,by=vertices[b+1]-y,cx=vertices[c]-x,cy=vertices[c+1]-y
+ const det=bx*cy-cx*by
+ if(Math.abs(det)<1e-11)continue
+ const tri={x,y,z,bx,by,bz:vertices[b+2]-z,cx,cy,cz:vertices[c+2]-z,det}
+ const last=Math.floor(400*Math.max(y,y+by,y+cy))
+ for(let j=Math.floor(400*Math.min(y,y+by,y+cy));j<=last;j++){
+  if(!slices.has(j))slices.set(j,[])
+  slices.get(j).push(tri)
+ }
 }
-const front=(x,y)=>fit(rings,y,3)+fit(rings,y,2)*pow(max(.0001,1-sq(x/fit(rings,y,1))),.404)+profile(x,y)
+function front(x,y){
+ for(const t of slices.get(Math.floor(y*400))||[]){
+  const b=((x-t.x)*t.cy-(y-t.y)*t.cx)/t.det
+  if(b<-.00001||b>1.00001)continue
+  const c=((y-t.y)*t.bx-(x-t.x)*t.by)/t.det
+  if(c>=-.00001&&b+c<=1.00001)return t.z+t.bz*b+t.cz*c
+ }
+ return .033
+}
 function eyeSurface(parent,side,mat,light){
  const socket=group(parent),draw=pen(socket,mat)
  const eyeY=-.0137
@@ -36,17 +50,17 @@ function eyeSurface(parent,side,mat,light){
     if(d<1.){
      float a=atan(uv.y,uv.x);
      float g=pow(clamp(.37-uv.y*.69,0.,1.),1.25);
-     vec3 iris=mix(vec3(.032,.009,.027),vec3(.963,.242,.052),g);
-     iris+=vec3(.12,.022,.014)*sin(a*25.)*smoothstep(.5,.82,d)*g;
-     iris=mix(iris,vec3(.028,.009,.027),smoothstep(.815,.992,d));
+     vec3 iris=mix(vec3(.006,.027,.059),vec3(.039,.613,.586),g);
+     iris+=vec3(.047,.132,.123)*sin(a*25.)*smoothstep(.5,.82,d)*g;
+     iris=mix(iris,vec3(.006,.023,.037),smoothstep(.815,.992,d));
      iris=mix(vec3(.012,.004,.019),iris,smoothstep(.36,.48,length(uv*vec2(1.12,.935))));
-     iris+=vec3(.24,.063,.01)*smoothstep(.44,.76,-uv.y)*(1.-smoothstep(.69,.83,d));
+     iris+=vec3(.073,.232,.114)*smoothstep(.44,.76,-uv.y)*(1.-smoothstep(.69,.83,d));
      float gleam=1.-smoothstep(.13,.213,distance(uv,vec2(-.37,.31)));
      gleam+=1.-smoothstep(.052,.099,distance(uv,vec2(.45,-.414)));
      gleam+=.65*(1.-smoothstep(.018,.074,distance(uv,vec2(-.61,.091))));
      iris+=vec3(.038,.033,.085)*smoothstep(.18,.41,uv.y);
      float caustic=abs(length(uv-vec2(.0,-.035))-.747);
-     iris+=vec3(.351,.147,.073)*(1.-smoothstep(.025,.095,caustic))*smoothstep(.485,.785,-uv.y);
+     iris+=vec3(.116,.316,.276)*(1.-smoothstep(.025,.095,caustic))*smoothstep(.485,.785,-uv.y);
      iris+=vec3(.161,.066,.058)*(1.-smoothstep(.041,.105,distance(uv,vec2(.036,-.606))));
      c=mix(c,mix(iris,vec3(1.73,1.53,1.42),gleam),1.-smoothstep(.96,1.,d));
     }
@@ -90,7 +104,7 @@ function eyeSurface(parent,side,mat,light){
  q.patch(19,3,(u,v)=>{
   const x=side*(.014+.048*u),y=.0173+.0056*sin(u*PI)-.001*u+(.5-v)*(.0045-.0034*u)
   return [x,y,front(x,y)+.00165]
- },0x482732)
+ },0x243248)
  q.flush()
  // Lids follow the curvature of the face, avoiding billboard eyes in profile.
  const closed=group(parent),lid=pen(closed,mat)
@@ -123,14 +137,19 @@ function eyeSurface(parent,side,mat,light){
 }
 export function mioFace(parent,mat,light){
  const d=pen(parent,mat)
- d.patch(84,74,(u,v)=>{
-  const a=u*PI*2,y=lerp(-.11,.124,v),x=fit(rings,y,1)*sin(a)
-  return [x,y,cos(a)>0?front(x,y):fit(rings,y,3)+fit(rings,y,2)*cos(a)]
- },(u,v,[x,y,z])=>{
-  const pink=.45*exp(-sq((abs(x)-.047)/.02)-sq((y+.04)/.012))
+ const head=new T.BufferGeometry()
+ const paint=new Float32Array(vertices.length)
+ for(let i=0;i<vertices.length;i+=3){
+  const x=vertices[i],y=vertices[i+1],z=vertices[i+2]
+  const pink=.39*exp(-sq((abs(x)-.047)/.021)-sq((y+.04)/.014))
   const tint=mix(skin,blush,pink+.16*exp(-sq((y+.042)/.006)-sq(x/.009)))
-  return tint.multiplyScalar(.99-.21*sat((y-.009)/.039)-.066*sat((y+.018)/.023)*sat((.027-y)/.019)-.24*sat((-y-.085)*35)-.13*sat(-z*20))
- },false,true)
+  const shade=.99-.21*sat((y-.009)/.039)-.066*sat((y+.018)/.023)*sat((.027-y)/.019)-.24*sat((-y-.085)*35)-.13*sat(-z*20)
+  tint.multiplyScalar(shade).toArray(paint,i)
+ }
+ head.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ head.setAttribute('color',new T.BufferAttribute(paint,3))
+ head.setIndex(triangles);head.computeVertexNormals()
+ const surface=new T.Mesh(head,mat);surface.name='Mio • sculpt';parent.add(surface)
  for(const s of sides){
   d.oval(.077*s,-.034,.001,.014,.023,.013,0xffc3ae,16,12,-.17*s)
   d.oval(.082*s,-.032,.011,.006,.015,.0031,0xcd8372,12,7,-.17*s)

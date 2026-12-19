@@ -1,3 +1,6 @@
+import {album} from './electiveAlbum.js'
+import {dressCast,models} from './electiveCostume.js'
+import {dressPlayer} from './studentKit.js'
 import {dining} from './camphora.js'
 import {shadowMaterial} from './space.js'
 import * as T from 'three'
@@ -31,7 +34,9 @@ export function street(host){
  const castIds=['mio','riku','aoi','kiryu']
  function actor(id){
   if(!actors[id]){
-   const a=actors[id]=id==='mio'?makeMio():host.student({riku:1,aoi:0,kiryu:4}[id])
+   const a=actors[id]=id==='mio'?makeMio():host.student(models[id]??+id.slice(-1))
+   if(id.startsWith('new'))dressPlayer(+id.slice(-1),a)
+   else if(id!=='mio')dressCast(id,a)
    const pad=new T.Mesh(new T.PlaneGeometry(1.165,.765),shadowMaterial())
    pad.rotation.x=-Math.PI*.5;pad.position.y=.026;a.root.add(pad)
    host.scene.add(a.root);a.root.visible=false
@@ -105,7 +110,7 @@ export function street(host){
   const quality=framing(v.x,v.y,v.z>0&&v.z<1,dist,id)
   return {quality,x:v.x,y:v.y}
  }
- return {set,hide,cover,update,grade,
+ return {set,hide,cover,update,grade,album:album(host,actor),
   block(x,y,z){
    if(!shown||y>3)return false
    if(set.solid(x,z,.33))return true

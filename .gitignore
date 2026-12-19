@@ -10,3 +10,6 @@
 Thumbs.db
 .env
 .env.*
+
+/qa/*.blend
+/qa/*.blend1
